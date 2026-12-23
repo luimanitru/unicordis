@@ -69,7 +69,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '13';
+const APP_VERSION = '14';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -300,7 +300,7 @@ function celebrarRacha() {
 }
 /* ---------- recorrido guiado sobre la app real ---------- */
 const PASOS_TOUR = [
-  { sel: '.tabs', t: 'Cuatro secciones', x: 'Abajo te mueves entre Hoy, Reto, Agenda y Archivo.', antes: 'hoy' },
+  { sel: '.tabs', t: 'Las secciones', x: 'Abajo te mueves entre Hoy, Reto, Agenda y Archivo.', antes: 'hoy' },
   { sel: '.portada', t: 'La tarjeta del día', x: 'Cada día se abre una tarjeta nueva. Toca el botón dorado y la recorres en cinco pantallas, como un estado.' },
   { sel: '.hz-barras', t: 'Avanza con toques', x: 'Toca a la derecha para seguir y a la izquierda para volver. Las barras de arriba te dicen cuánto falta.', antes: 'h0' },
   { sel: '#hz-voz, #hz-play', t: '¿Prefieres escuchar?', x: 'Junto a la Palabra de hoy tienes este botón para oír la tarjeta en voz alta.', antes: 'h1' },
@@ -363,7 +363,7 @@ async function iniciarRecorrido() {
     const paso = PASOS_TOUR[i]; const el = document.querySelector(paso.sel);
     if (!el.closest('.top, .tabs')) el.scrollIntoView({ block: 'center' });
     $('.tour-n', globo).textContent = `${i + 1} de ${PASOS_TOUR.length}`;
-    $('h3', globo).textContent = paso.t; $('p', globo).textContent = paso.x + (paso.sel === '#mas' && estado.config?.reportes ? ' Ahí también puedes avisarnos de un error o darnos una sugerencia.' : '');
+    $('h3', globo).textContent = paso.t; $('p', globo).textContent = (paso.sel === '.tabs' && estado.hayAgenda === false ? 'Abajo te mueves entre Hoy, Reto y Archivo.' : paso.x) + (paso.sel === '#mas' && estado.config?.reportes ? ' Ahí también puedes avisarnos de un error o darnos una sugerencia.' : '');
     $('.tour-atras', globo).hidden = i === 0;
     $('.tour-sig', globo).textContent = i === PASOS_TOUR.length - 1 ? '¡Listo!' : 'Siguiente';
     globo.style.visibility = 'hidden';
@@ -549,6 +549,12 @@ function hojaMas() {
     <h3>Apariencia</h3>
     <div class="seg" id="mn-tema">${[['auto', 'Automática'], ['claro', 'Clara'], ['oscuro', 'Oscura']].map(([k, t]) => `<button type="button" data-t="${k}" class="${k === tema ? 'on' : ''}">${t}</button>`).join('')}</div>
     ${bloqueRecordatorio()}
+    ${estado.config?.reportes ? `<h3>¿Algo falla o tienes una idea?</h3>
+    <p class="chica">Cuéntanos con confianza: así la app mejora para todos. No hace falta tu nombre.</p>
+    <div class="fila"><button class="btn" id="mn-error" type="button">Reportar un error</button><button class="btn" id="mn-idea" type="button">Dar una sugerencia</button></div>` : ''}
+    <h3>Ayuda</h3>
+    <button class="btn ancho" id="mn-como" type="button" style="margin-top:0">Repetir el recorrido guiado</button>
+    <p class="chica" style="margin-top:10px">Dentro de la tarjeta, toca a la derecha para avanzar y a la izquierda para volver. En la portada, desliza hacia los lados para cambiar de día. En el reto, toca una parada del camino para abrir su tarjeta.</p>
     <h3>Tu progreso</h3>
     <p class="chica">Guarda una copia de tu avance para no perderlo si cambias de celular.</p>
     <button class="btn ancho" id="mn-progreso" type="button" style="margin-top:0">Guardar o recuperar mi progreso</button>
@@ -556,12 +562,6 @@ function hojaMas() {
     <img class="qr" src="icons/qr.svg" alt="Código QR con el enlace de unicordis">
     <p class="chica" style="text-align:center">Que lo escaneen con la cámara del celular.</p>
     <button class="btn ancho" id="mn-compartir" type="button">Compartir el enlace</button>
-    ${estado.config?.reportes ? `<h3>¿Algo falla o tienes una idea?</h3>
-    <p class="chica">Cuéntanos con confianza: así la app mejora para todos. No hace falta tu nombre.</p>
-    <div class="fila"><button class="btn" id="mn-error" type="button">Reportar un error</button><button class="btn" id="mn-idea" type="button">Dar una sugerencia</button></div>` : ''}
-    <h3>Ayuda</h3>
-    <button class="btn ancho" id="mn-como" type="button" style="margin-top:0">Repetir el recorrido guiado</button>
-    <p class="chica" style="margin-top:10px">Dentro de la tarjeta, toca a la derecha para avanzar y a la izquierda para volver. En la portada, desliza hacia los lados para cambiar de día. En el reto, toca una parada del camino para abrir su tarjeta.</p>
     <h3>Acerca de unicordis</h3>
     <p class="chica">unicordis es una app para grupos católicos: cada día una tarjeta con la Palabra, una pregunta y una acción, para que el grupo permanezca en sintonía, con un solo corazón. Cada grupo puede tener su propio reto, su agenda y sus tarjetas.</p>
     <p class="chica">Las citas bíblicas de las tarjetas son de la ${esc(fuente)}. El botón de lecturas abre las lecturas del día en la página en español de la Conferencia de Obispos Católicos de Estados Unidos, que siguen el mismo calendario que Colombia en estas fechas.</p>
@@ -1166,6 +1166,14 @@ async function cargarAgenda() {
   }
   try { return await json('contenido/agenda.json'); } catch { return { eventos: [] }; }
 }
+/* Si el grupo no tiene actividades próximas, la pestaña Agenda no aparece. */
+async function revisarAgenda() {
+  const b = document.querySelector('.tabs [data-tab="agenda"]'); if (!b) return;
+  let hay = !!estado.config?.agendaCsv;
+  if (!hay) { const ag = await cargarAgenda(); hay = (ag.eventos || []).some((e) => (e.fecha || '') >= hoyISO()); }
+  b.hidden = !hay; estado.hayAgenda = hay;
+  if (!hay && estado.tab === 'agenda') irA('hoy');
+}
 async function renderAgenda(v) {
   v.innerHTML = '<div class="vacio">Cargando…</div>';
   const ag = await cargarAgenda();
@@ -1256,6 +1264,7 @@ async function iniciar() {
   const red = () => { $('#sin-red').hidden = navigator.onLine !== false; };
   addEventListener('online', red); addEventListener('offline', red); red();
   render();
+  revisarAgenda();
   contar('/', false);
   if (instalada()) contar('abre-instalada');
   if (!guardado.leer('uc_bienvenida', false)) hojaBienvenida();
