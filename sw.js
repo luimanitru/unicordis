@@ -1,13 +1,13 @@
 /* Service worker de unicordis: la app abre sin conexión.
    App: primero la copia guardada y se actualiza por detrás. Contenido: primero la red, y la copia si no hay red. */
-const VERSION = 'uc-v2';
+const VERSION = 'uc-v3';
 const APP = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
   'icons/logo.svg', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'fonts/poppins-latin-300-normal.woff2', 'fonts/poppins-latin-400-normal.woff2', 'fonts/poppins-latin-600-normal.woff2',
   'contenido/config.json', 'contenido/indice.json'];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(APP)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(APP.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
@@ -32,7 +32,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   e.respondWith(caches.match(req, { ignoreSearch: true }).then((guardada) => {
-    const red = fetch(req).then((r) => {
+    const red = fetch(req, { cache: 'no-cache' }).then((r) => {
       if (r.ok && r.type === 'basic') { const copia = r.clone(); caches.open(VERSION).then((c) => c.put(req, copia)); }
       return r;
     }).catch(() => guardada);
