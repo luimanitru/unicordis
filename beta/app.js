@@ -338,7 +338,7 @@ function cabeceraSaludo() {
 }
 function renderEspera(v, fecha, primera) {
   const r = estado.reto;
-  v.innerHTML = `<div class="espera">
+  v.innerHTML = `${nombre() ? `<div class="saludo"><div class="hola">${saludo()}, <b>${esc(nombre())}</b></div></div>` : ''}<div class="espera">
       ${SVG_CORAZON}
       <div class="falta">${diasEntre(fecha, primera) === 1 ? 'Empieza mañana' : 'Falta poco'}</div>
       <h1>${esc(r?.titulo || 'El reto empieza pronto')}</h1>
