@@ -12,6 +12,13 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="stylesheet" href="styles.css">
+  <script>
+    /* Aplica el tema y el tamaño de letra antes de pintar, para que no parpadee. */
+    try {
+      var t = JSON.parse(localStorage.getItem('uc_tema')); if (t === 'claro' || t === 'oscuro') document.documentElement.dataset.tema = t;
+      var l = JSON.parse(localStorage.getItem('uc_letra')); if (l) document.documentElement.style.setProperty('--zoom', l);
+    } catch (e) {}
+  </script>
 </head>
 <body>
   <header class="top">
@@ -19,9 +26,14 @@
       <img src="icons/logo.svg" alt="unicordis" class="logo">
       <span class="grupo" id="grupo"></span>
     </div>
-    <button class="racha" id="racha" type="button" aria-label="Racha de días">
-      <span class="racha-ico" aria-hidden="true">♥</span><span id="racha-n">0</span>
-    </button>
+    <div class="top-der">
+      <button class="racha" id="racha" type="button" aria-label="Tu racha de días">
+        <span class="racha-ico" aria-hidden="true">♥</span><span id="racha-n">0</span>
+      </button>
+      <button class="mas" id="mas" type="button" aria-label="Más opciones y ayuda">
+        <span aria-hidden="true">☰</span>
+      </button>
+    </div>
   </header>
 
   <div class="demo-bar" id="demo-bar" hidden>
@@ -30,6 +42,9 @@
     </label>
     <button type="button" id="demo-hoy">Hoy</button>
   </div>
+
+  <div class="sin-red" id="sin-red" hidden>Sin conexión: ves lo que ya estaba guardado.</div>
+  <div class="nueva" id="nueva" hidden>Hay una versión nueva de unicordis. <button type="button" id="nueva-btn">Actualizar</button></div>
 
   <main id="vista" tabindex="-1"></main>
 
@@ -41,6 +56,9 @@
   </nav>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="velo" id="velo" hidden></div>
+  <section class="hoja" id="hoja" role="dialog" aria-modal="true" hidden></section>
+  <div class="fx" id="fx" aria-hidden="true"></div>
 
   <audio id="audio" preload="none"></audio>
   <script src="app.js"></script>
