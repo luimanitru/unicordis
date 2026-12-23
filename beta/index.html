@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>unicordis</title>
+  <meta name="description" content="Formación diaria para grupos de jóvenes: la tarjeta del día, el reto y la agenda del grupo.">
+  <meta name="theme-color" content="#1C2B45">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    /* Aplica el tema y el tamaño de letra antes de pintar, para que no parpadee. */
+    try {
+      var t = JSON.parse(localStorage.getItem('uc_tema')); if (t === 'claro' || t === 'oscuro') document.documentElement.dataset.tema = t;
+      var l = JSON.parse(localStorage.getItem('uc_letra')); if (l) document.documentElement.style.setProperty('--zoom', l);
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="icons/logo.svg" alt="unicordis" class="logo">
+      <span class="grupo" id="grupo"></span>
+    </div>
+    <div class="top-der">
+      <button class="racha" id="racha" type="button" aria-label="Tu racha de días">
+        <span class="racha-ico" aria-hidden="true">♥</span><span id="racha-n">0</span>
+      </button>
+      <button class="mas" id="mas" type="button" aria-label="Más opciones y ayuda">
+        <span aria-hidden="true">☰</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="demo-bar" id="demo-bar" hidden>
+    <label>Vista previa del día
+      <input type="date" id="demo-fecha">
+    </label>
+    <button type="button" id="demo-hoy">Hoy</button>
+  </div>
+
+  <div class="sin-red" id="sin-red" hidden>Sin conexión: ves lo que ya estaba guardado.</div>
+  <div class="nueva" id="nueva" hidden>Hay una versión nueva de unicordis. <button type="button" id="nueva-btn">Actualizar</button></div>
+
+  <main id="vista" tabindex="-1"></main>
+
+  <nav class="tabs" aria-label="Secciones">
+    <button type="button" data-tab="hoy" class="on"><span class="ti">☀</span>Hoy</button>
+    <button type="button" data-tab="reto"><span class="ti">★</span>Reto</button>
+    <button type="button" data-tab="agenda"><span class="ti">▦</span>Agenda</button>
+    <button type="button" data-tab="archivo"><span class="ti">☰</span>Archivo</button>
+  </nav>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="velo" id="velo" hidden></div>
+  <section class="hoja" id="hoja" role="dialog" aria-modal="true" hidden></section>
+  <div class="fx" id="fx" aria-hidden="true"></div>
+
+  <audio id="audio" preload="none"></audio>
+  <script src="app.js"></script>
+</body>
+</html>
