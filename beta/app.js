@@ -637,7 +637,6 @@ async function renderHoy(v, fecha, origen = null, abrir = false) {
     conectarDeslizar(v, ant, sig, origen);
     conectarProxima(v, fecha, sig || (i >= 0 ? estado.indice[i + 1] : null));
     conectarInstalar(v);
-    if (fecha <= fechaActiva()) marcarLeida(fecha);
     if (abrir) abrirAqui();
     return;
   }
@@ -725,6 +724,7 @@ const HZ_NOMBRES = ['Portada', 'La Palabra', 'Para pensar', 'Tu respuesta', 'Par
 function abrirHistoria(d, fecha, alCerrar, inicio = 0) {
   estado.historia?.cerrar(true);
   callar();
+  if (fecha <= fechaActiva()) marcarLeida(fecha);
   const paso = pasoDe(fecha);
   const tema = TEMAS[d.tema];
   const biblia = estado.config?.biblia ? ' · ' + esc(estado.config.biblia.split(',')[0]) : '';
