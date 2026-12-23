@@ -46,6 +46,7 @@ function inicioDia(iso, hora = 0) { const [y, m, d] = iso.split('-').map(Number)
 function fechaLarga(iso) {
   return new Intl.DateTimeFormat('es-CO', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' }).format(aFecha(iso));
 }
+const mayus = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 function fechaCorta(iso) {
   return new Intl.DateTimeFormat('es-CO', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }).format(aFecha(iso));
 }
@@ -395,7 +396,7 @@ async function renderHoy(v, fecha, origen = null) {
   v.innerHTML = `${origen ? '' : cabeceraSaludo()}
     <article class="card">
       <div class="card-head">
-        <div class="fecha">${esc(fechaLarga(fecha))}</div>
+        <div class="fecha">${esc(mayus(fechaLarga(fecha)))}</div>
         <div class="celebra">${esc(d.celebracion || '')}</div>
         <div class="tiempo">${esc(d.tiempo || '')}
           ${COLORES[d.color] ? `<button class="color-lit" type="button" id="color">Color ${esc(COLORES[d.color].nombre.toLowerCase())} <span class="i">ⓘ</span></button>` : ''}</div>
