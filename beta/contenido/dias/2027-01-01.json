@@ -1,0 +1,40 @@
+{
+ "fecha": "2027-01-01",
+ "tiempo": "Octava de Navidad",
+ "color": "blanco",
+ "celebracion": "Santa María, Madre de Dios",
+ "tema": "doctrina",
+ "titulo": "María lo guardaba en su corazón",
+ "cita": {
+  "texto": "María, por su parte, guardaba todas estas cosas y las meditaba en su corazón.",
+  "ref": "Lc 2,19"
+ },
+ "reflexion": "El año empieza con la fiesta de María, Madre de Dios. Los pastores llegaron contando lo que habían visto, y ella guardó todo en silencio para entenderlo despacio. Con ese corazón atento puedes empezar 2027, dejando que Dios dé sentido a lo que llegue.",
+ "pregunta": "¿Qué quieres poner en manos de María al empezar el año?",
+ "accion": "Escribe un propósito para 2027 y ponlo en manos de María rezando un avemaría.",
+ "catecismo": "Catecismo, 495",
+ "lecturas": {
+  "fuente": "Lecturas en la página en español de la Conferencia de Obispos Católicos de Estados Unidos.",
+  "url": "https://bible.usccb.org/es/bible/lecturas/010127.cfm",
+  "items": [
+   {
+    "tipo": "Primera lectura",
+    "ref": "Nm 6,22-27"
+   },
+   {
+    "tipo": "Salmo",
+    "ref": "Sal 67(66)"
+   },
+   {
+    "tipo": "Segunda lectura",
+    "ref": "Gál 4,4-7"
+   },
+   {
+    "tipo": "Evangelio",
+    "ref": "Lc 2,16-21"
+   }
+  ]
+ },
+ "audio": "",
+ "estado": "aprobado"
+}
