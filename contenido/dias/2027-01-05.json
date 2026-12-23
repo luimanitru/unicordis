@@ -1,0 +1,36 @@
+{
+ "fecha": "2027-01-05",
+ "tiempo": "Tiempo de Navidad",
+ "color": "blanco",
+ "celebracion": "Martes después de Epifanía",
+ "tema": "doctrina",
+ "titulo": "Un solo corazón",
+ "cita": {
+  "texto": "La multitud de los creyentes no tenía sino un solo corazón y una sola alma.",
+  "ref": "Hch 4,32"
+ },
+ "reflexion": "Así vivían los primeros cristianos, y el nombre de esta app, unicordis, quiere decir precisamente un solo corazón. Compartían lo que tenían para que nadie pasara necesidad. Un grupo se vuelve comunidad cuando cada uno se fija en lo que el otro necesita.",
+ "pregunta": "¿Qué tienes que podrías compartir con alguien que lo necesita?",
+ "accion": "Comparte algo tuyo con quien lo necesite, como ropa o un poco de tu tiempo.",
+ "catecismo": "Catecismo, 952",
+ "lecturas": {
+  "fuente": "Lecturas en la página en español de la Conferencia de Obispos Católicos de Estados Unidos.",
+  "url": "https://bible.usccb.org/es/bible/lecturas/010527.cfm",
+  "items": [
+   {
+    "tipo": "Primera lectura",
+    "ref": "1 Jn 4,7-10"
+   },
+   {
+    "tipo": "Salmo",
+    "ref": "Sal 72(71)"
+   },
+   {
+    "tipo": "Evangelio",
+    "ref": "Mc 6,34-44"
+   }
+  ]
+ },
+ "audio": "",
+ "estado": "aprobado"
+}

@@ -1,0 +1,36 @@
+{
+ "fecha": "2027-01-02",
+ "tiempo": "Tiempo de Navidad",
+ "color": "blanco",
+ "celebracion": "Santos Basilio Magno y Gregorio Nacianceno",
+ "tema": "moral",
+ "titulo": "Amigos que acercan a Dios",
+ "cita": {
+  "texto": "El amigo fiel es seguro refugio, el que le encuentra, ha encontrado un tesoro.",
+  "ref": "Eclo 6,14"
+ },
+ "reflexion": "San Basilio y san Gregorio se conocieron cuando estudiaban y fueron amigos toda la vida. Se animaban el uno al otro a buscar a Dios y a servir a la Iglesia. Una amistad así es un tesoro, y tú puedes ser ese amigo para alguien del grupo.",
+ "pregunta": "¿Qué amigo te ha ayudado a acercarte a Dios?",
+ "accion": "Escríbele hoy a alguien del grupo un mensaje para animarlo.",
+ "catecismo": "Catecismo, 2347",
+ "lecturas": {
+  "fuente": "Lecturas en la página en español de la Conferencia de Obispos Católicos de Estados Unidos.",
+  "url": "https://bible.usccb.org/es/bible/lecturas/010227.cfm",
+  "items": [
+   {
+    "tipo": "Primera lectura",
+    "ref": "1 Jn 2,22-28"
+   },
+   {
+    "tipo": "Salmo",
+    "ref": "Sal 98(97)"
+   },
+   {
+    "tipo": "Evangelio",
+    "ref": "Jn 1,19-28"
+   }
+  ]
+ },
+ "audio": "",
+ "estado": "aprobado"
+}
