@@ -1,0 +1,36 @@
+{
+ "fecha": "2027-01-04",
+ "tiempo": "Tiempo de Navidad",
+ "color": "blanco",
+ "celebracion": "Lunes después de Epifanía",
+ "tema": "moral",
+ "titulo": "Ven y verás",
+ "cita": {
+  "texto": "Venid y lo veréis.",
+  "ref": "Jn 1,39"
+ },
+ "reflexion": "Dos discípulos le preguntaron a Jesús dónde vivía, y él los invitó a pasar el día con él. Así empezó todo, con una invitación sencilla. Andrés corrió después a contárselo a su hermano, y todavía hoy muchos llegan a la fe porque un amigo los invitó.",
+ "pregunta": "¿Quién te invitó a ti a conocer a Jesús o al grupo?",
+ "accion": "Invita a alguien a la próxima reunión del grupo o compártele esta app.",
+ "catecismo": "Catecismo, 425",
+ "lecturas": {
+  "fuente": "Lecturas en la página en español de la Conferencia de Obispos Católicos de Estados Unidos.",
+  "url": "https://bible.usccb.org/es/bible/lecturas/010427.cfm",
+  "items": [
+   {
+    "tipo": "Primera lectura",
+    "ref": "1 Jn 3,22–4,6"
+   },
+   {
+    "tipo": "Salmo",
+    "ref": "Sal 2"
+   },
+   {
+    "tipo": "Evangelio",
+    "ref": "Mt 4,12-17.23-25"
+   }
+  ]
+ },
+ "audio": "",
+ "estado": "aprobado"
+}
