@@ -26,7 +26,7 @@ const TEMAS = { biblia: { n: 'Biblia', c: '#C8304F' }, doctrina: { n: 'Doctrina'
 const LETRAS = [['A−', 0.9], ['A', 1], ['A+', 1.15], ['A++', 1.3]];
 const HORAS = [6, 7, 12, 18, 20, 21];
 
-const estado = { config: null, indice: [], reto: null, tab: 'hoy', cacheDias: {}, filtro: 'todos', instalar: null, reloj: null };
+const estado = { config: null, indice: [], reto: null, tab: 'hoy', cacheDias: {}, filtro: 'todos', instalar: null, reloj: null, grupo: null, avisos: [], nube: null };
 
 /* ---------- utilidades de fecha ---------- */
 function hoyISO() {
@@ -59,7 +59,10 @@ function saludo() {
 /* ---------- almacenamiento local ---------- */
 const guardado = {
   leer(k, def) { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; } },
-  escribir(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin espacio: se ignora */ } },
+  escribir(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* sin espacio: se ignora */ }
+    if (estado.grupo && (CLAVES_NUBE.has(k) || k.startsWith('uc_reto_'))) programarSubida();
+  },
 };
 function registrarVisita() {
   const hoy = hoyISO();
@@ -212,13 +215,13 @@ function hojaBienvenida() {
   const h = abrirHoja(`<div class="bienvenida">
     <img class="logo-g" src="${temaOscuro() ? 'icons/logo-oscuro.svg' : 'icons/logo.svg'}" alt="unicordis">
     <h2>Te damos la bienvenida</h2>
-    <p class="chica">Una app para grupos católicos: un rato corto cada día con la Palabra para vivir con un solo corazón, en sintonía con tu grupo${estado.config?.grupo ? `, <b>${esc(estado.config.grupo)}</b>` : ''}.</p>
+    <p class="chica">Una app para grupos católicos: un rato corto cada día con la Palabra para vivir con un solo corazón, en sintonía con tu grupo${nombreGrupo() ? `, <b>${esc(nombreGrupo())}</b>` : ''}.</p>
     ${COMO}
     <label for="bv-nombre">¿Cómo quieres que te salude? (opcional)</label>
     <input type="text" id="bv-nombre" maxlength="30" autocomplete="given-name" placeholder="Tu nombre" value="${esc(nombre())}">
     <button class="btn prim ancho" id="bv-ok" type="button">Ver cómo se usa (1 minuto)</button>
     <button class="btn ancho" id="bv-saltar" type="button">Entrar directo</button>
-    <p class="chica" style="margin-top:10px">Lo que escribes y marcas se guarda solo en este celular.</p>
+    <p class="chica" style="margin-top:10px">${conNube() ? 'Lo que escribes se queda solo en este celular.' : 'Lo que escribes y marcas se guarda solo en este celular.'}</p>
   </div>`, () => {
     guardado.escribir('uc_bienvenida', true);
     if (estado.tourPendiente) { estado.tourPendiente = false; iniciarRecorrido(); } else if (estado.tab === 'hoy') render();
@@ -391,7 +394,7 @@ function armarRespaldo() {
   const datos = {};
   CLAVES_PROGRESO.forEach((k) => { const v = guardado.leer(k, null); if (v !== null) datos[k] = v; });
   Object.keys(localStorage).filter((k) => k.startsWith('uc_reto_')).forEach((k) => { datos[k] = guardado.leer(k, {}); });
-  return { app: 'unicordis', formato: 1, grupo: estado.config?.grupo || '', dispositivo: idDispositivo(), creado: new Date().toISOString(), datos };
+  return { app: 'unicordis', formato: 1, grupo: nombreGrupo(), dispositivo: idDispositivo(), creado: new Date().toISOString(), datos };
 }
 const aCodigo = (obj) => btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
 const deCodigo = (txt) => JSON.parse(decodeURIComponent(escape(atob(txt.trim().replace(/\s+/g, '')))));
@@ -425,7 +428,7 @@ function hojaProgreso() {
     <textarea class="pg-codigo" id="pg-codigo" placeholder="Pega aquí el código"></textarea>
     <div class="fila" style="margin-top:10px"><button class="btn prim" id="pg-pegar" type="button">Recuperar con el código</button>
       <label class="btn" style="text-align:center">Abrir archivo<input type="file" id="pg-file" accept=".json,application/json" hidden></label></div>
-    <p class="chica" style="margin-top:12px">Cuando unicordis tenga cuentas, esta misma copia servirá para pasar tu progreso a tu cuenta.</p>`, () => { if (estado.tab !== 'agenda') render(); });
+    <p class="chica" style="margin-top:12px">${estado.grupo ? 'Como estás en un grupo, tu avance ya se guarda en la nube. Esta copia sirve además para tus respuestas escritas, que no se suben.' : conNube() ? 'Si te unes a tu grupo, tu avance se guarda también en la nube.' : 'Cuando unicordis tenga cuentas, esta misma copia servirá para pasar tu progreso a tu cuenta.'}</p>`, () => { if (estado.tab !== 'agenda') render(); });
   $('#pg-archivo', h).onclick = () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(armarRespaldo(), null, 1)], { type: 'application/json' }));
@@ -492,8 +495,9 @@ function conectarRecordatorio(h) {
 function hojaRecordatorio() { const h = abrirHoja(bloqueRecordatorio().replace('<h3>', '<h2>').replace('</h3>', '</h2>')); conectarRecordatorio(h); }
 
 async function compartirApp() {
-  const url = urlApp();
-  const texto = `Te invito a unicordis. ${estado.config?.grupo ? 'En ' + estado.config.grupo : 'En el grupo'} la usamos para vivir cada día en sintonía, con un solo corazón: ${url}`;
+  const cod = estado.grupo?.codigo;
+  const url = cod ? linkInvitacion(cod) : urlApp();
+  const texto = `Te invito a unicordis. ${nombreGrupo() ? 'En ' + nombreGrupo() : 'En el grupo'} la usamos para vivir cada día en sintonía, con un solo corazón: ${url}${cod ? ` (código del grupo: ${cod})` : ''}`;
   if (navigator.share) { try { await navigator.share({ text: texto }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(texto); toast('Enlace copiado. Pégalo en el chat del grupo.'); } catch { toast(url); }
 }
@@ -502,7 +506,14 @@ function hojaMas() {
   const tema = guardado.leer('uc_tema', 'auto');
   const zoom = guardado.leer('uc_letra', 1);
   const fuente = estado.config?.biblia || 'Biblia de Jerusalén';
+  const g = estado.grupo;
   const h = abrirHoja(`<h2>Más</h2>
+    ${conNube() ? `<h3>Mi grupo</h3>
+    ${g ? `<button class="btn ancho g-mio" id="mn-grupo" type="button" style="margin-top:0"><b>${esc(g.nombre)}</b><small>${g.rol === 'encargado' ? 'Panel de encargados' : 'Estás como ' + esc(g.apodo || '')}</small></button>`
+      : `<p class="chica">Únete a tu grupo con su código para ver sus avisos y su agenda y guardar tu avance.</p>
+    <button class="btn ancho prim" id="mn-grupo" type="button" style="margin-top:0">Unirme a mi grupo</button>
+    <button class="btn ancho" id="mn-enc" type="button">Soy encargado de un grupo</button>`}
+    ${estado.esAdmin ? '<button class="btn ancho" id="mn-admin" type="button">Administrar unicordis</button>' : ''}` : ''}
     <h3>Tu nombre</h3>
     <input type="text" id="mn-nombre" maxlength="30" placeholder="Para saludarte en la tarjeta del día" value="${esc(nombre())}">
     <h3>Tamaño de la letra</h3>
@@ -523,8 +534,9 @@ function hojaMas() {
     <h3>Acerca de unicordis</h3>
     <p class="chica">unicordis es una app para grupos católicos: cada día una tarjeta con la Palabra, una pregunta y una acción, para que el grupo permanezca en sintonía, con un solo corazón. Cada grupo puede tener su propio reto, su agenda y sus tarjetas.</p>
     <p class="chica">Las citas bíblicas de las tarjetas son de la ${esc(fuente)}. El botón de lecturas abre las lecturas del día en la página en español de la Conferencia de Obispos Católicos de Estados Unidos, que siguen el mismo calendario que Colombia en estas fechas.</p>
-    <p class="chica">Tus respuestas, tu racha y lo que marcas se guardan solo en este celular. Nadie más los ve. Si borras los datos del navegador, se pierden.</p>
-    ${estado.config?.grupo ? `<p class="chica">Tu grupo en unicordis: <b>${esc(estado.config.grupo)}</b></p>` : ''}`, () => { if (estado.sinRender) { estado.sinRender = false; return; } if (estado.tab === 'hoy') render(); });
+    <p class="chica">${g ? 'Tus respuestas escritas se quedan solo en este celular: nadie más las ve. Tu avance se guarda también en la nube, unido a tu cuenta, y solo tú lo ves.' : 'Tus respuestas, tu racha y lo que marcas se guardan solo en este celular. Nadie más los ve. Si borras los datos del navegador, se pierden.'}</p>
+    ${conNube() ? '<p class="chica"><a href="privacidad.html" target="_blank" rel="noopener">Aviso de privacidad</a></p>' : ''}
+    ${nombreGrupo() ? `<p class="chica">Tu grupo en unicordis: <b>${esc(nombreGrupo())}</b></p>` : ''}`, () => { if (estado.sinRender) { estado.sinRender = false; return; } if (estado.tab === 'hoy') render(); });
   $('#mn-nombre', h).oninput = (e) => guardado.escribir('uc_nombre', e.target.value.trim());
   h.querySelectorAll('[data-z]').forEach((b) => { b.onclick = () => {
     const z = Number(b.dataset.z); guardado.escribir('uc_letra', z);
@@ -538,18 +550,314 @@ function hojaMas() {
   conectarRecordatorio(h);
   $('#mn-compartir', h).onclick = compartirApp;
   $('#mn-progreso', h).onclick = () => { estado.sinRender = true; abrirHoja.cerrar(); hojaProgreso(); };
+  $('#mn-grupo', h)?.addEventListener('click', () => { estado.sinRender = true; abrirHoja.cerrar(); hojaMiGrupo(); });
+  $('#mn-enc', h)?.addEventListener('click', () => { estado.sinRender = true; abrirHoja.cerrar(); hojaSoyEncargado(); });
+  $('#mn-admin', h)?.addEventListener('click', () => { estado.sinRender = true; abrirHoja.cerrar(); hojaAdmin(); });
   $('#mn-como', h).onclick = () => { estado.sinRender = true; abrirHoja.cerrar(); iniciarRecorrido(); };
+}
+
+/* ---------- GRUPO: espacio propio de cada grupo (solo si config.json trae "firebase") ---------- */
+const conNube = () => !!estado.config?.firebase?.apiKey;
+const nombreGrupo = () => estado.grupo?.nombre || estado.config?.grupo || '';
+const CLAVES_NUBE = new Set(['uc_visitas', 'uc_favs', 'uc_hechos', 'uc_leidas', 'uc_hitos', 'uc_tema', 'uc_letra', 'uc_hora']);
+const AVISO_VERSION = '2026-12';
+function ponerGrupo(g) {
+  estado.grupo = g || null;
+  guardado.escribir('uc_grupo', estado.grupo);
+  if (!g) { estado.avisos = []; guardado.escribir('uc_avisos', []); guardado.escribir('uc_agenda_grupo', []); }
+}
+async function cargarNube() {
+  if (!conNube()) return null;
+  if (estado.nube) return estado.nube;
+  if (!estado.cargandoNube) {
+    estado.cargandoNube = (async () => {
+      const prueba = window.__ucPrueba; // solo en las pruebas automáticas
+      const m = prueba ? prueba.modulo : await import('./nube.js');
+      const kit = prueba ? prueba.kit : await m.cargarKit(estado.config.firebase.sdk);
+      estado.nubeMod = m;
+      estado.nube = m.crearNube(estado.config.firebase, kit, prueba ? prueba.opciones : {});
+      return estado.nube;
+    })().catch((e) => { estado.cargandoNube = null; throw e; });
+  }
+  return estado.cargandoNube;
+}
+// Lo que se guarda en la nube: el avance, nunca las respuestas escritas ni el nombre.
+function datosNube() {
+  const d = armarRespaldo().datos;
+  return Object.fromEntries(Object.entries(d).filter(([k]) => CLAVES_NUBE.has(k) || k.startsWith('uc_reto_')));
+}
+function programarSubida() {
+  if (!estado.grupo || !estado.nube) return;
+  clearTimeout(estado.subida);
+  estado.subida = setTimeout(() => { estado.subida = null; estado.nube.subirProgreso(datosNube()).catch(() => {}); }, 2500);
+}
+function subirYa() { if (estado.subida) { clearTimeout(estado.subida); estado.subida = null; estado.nube?.subirProgreso(datosNube()).catch(() => {}); } }
+// Une el progreso de la nube con el del celular y deja ambos iguales.
+async function unirProgreso(n) {
+  const p = await n.bajarPerfil();
+  if (p?.progreso) restaurarRespaldo({ app: 'unicordis', datos: p.progreso });
+  await n.subirProgreso(datosNube());
+  pintarRacha();
+  return p;
+}
+async function refrescarGrupo(n = estado.nube) {
+  if (!n || !estado.grupo) return;
+  const [av, ag] = await Promise.all([n.avisos(estado.grupo.id).catch(() => null), n.agenda(estado.grupo.id).catch(() => null)]);
+  if (av) { estado.avisos = av; guardado.escribir('uc_avisos', av); }
+  if (ag) guardado.escribir('uc_agenda_grupo', ag);
+}
+async function sincronizar() {
+  if (!conNube() || !estado.grupo) return;
+  try {
+    const n = await cargarNube();
+    const g = await n.comprobarGrupo(estado.grupo);
+    if (!g) { ponerGrupo(null); toast('Ya no estás en tu grupo. Puedes volver a entrar con su código.'); render(); return; }
+    ponerGrupo({ ...estado.grupo, ...g });
+    await unirProgreso(n);
+    await refrescarGrupo(n);
+    if (!$('#hoja') || $('#hoja').hidden) { if (estado.tab === 'hoy' || estado.tab === 'agenda') render(); }
+  } catch { /* sin conexión: se usa lo guardado */ }
+}
+function avisoVisto(a) { return guardado.leer('uc_avisos_vistos', []).includes(a.id); }
+function bloqueGrupo() {
+  if (!conNube()) return '';
+  if (!estado.grupo) {
+    const pend = guardado.leer('uc_codigo_pendiente', '');
+    if (!pend && guardado.leer('uc_grupo_luego', false)) return '';
+    return `<div class="g-invita"><div><b>${pend ? 'Te invitaron a un grupo' : '¿Tu grupo ya está en unicordis?'}</b>
+      <span>${pend ? 'Entra con tu apodo para ver sus avisos y su agenda.' : 'Únete con el código que te dieron los encargados.'}</span></div>
+      <div class="fila"><button class="btn prim" type="button" data-g="unirme">Unirme</button>${pend ? '' : '<button class="btn" type="button" data-g="luego">Ahora no</button>'}</div></div>`;
+  }
+  const av = (estado.avisos || []).filter((a) => !avisoVisto(a)).slice(0, 3);
+  if (!av.length) return '';
+  return av.map((a) => `<div class="g-aviso" role="note"><span class="g-aviso-t">Aviso de ${esc(estado.grupo.nombre)}</span>
+    <p>${esc(a.texto)}</p><button type="button" class="g-aviso-x" data-g="visto" data-id="${esc(a.id)}" aria-label="Ocultar aviso">✕</button></div>`).join('');
+}
+function errorNube(e) {
+  const c = e?.code || '';
+  if (c === 'codigo') return e.message;
+  if (c.includes('popup-closed') || c.includes('cancelled-popup')) return 'Cerraste la ventana de Google antes de terminar';
+  if (c.includes('popup-blocked')) return 'El celular bloqueó la ventana de Google. Inténtalo de nuevo';
+  if (c.includes('network') || c === 'unavailable' || navigator.onLine === false) return 'Necesitas conexión a internet para esto';
+  if (c.includes('permission')) return 'No tienes permiso para hacer eso';
+  return 'No se pudo completar. Inténtalo de nuevo en un momento';
+}
+async function conCarga(btn, fn) {
+  const t = btn.textContent; btn.disabled = true; btn.textContent = 'Un momento…';
+  try { return await fn(); } catch (e) { toast(errorNube(e)); return null; } finally { if (btn.isConnected) { btn.disabled = false; btn.textContent = t; } }
+}
+function hojaUnirme(codigoInicial = '') {
+  const cod = codigoInicial || guardado.leer('uc_codigo_pendiente', '');
+  const h = abrirHoja(`<h2>Unirme a mi grupo</h2>
+    <p class="chica">Con el código de tu grupo verás sus avisos y su agenda, y tu avance quedará guardado. No necesitas correo.</p>
+    <label for="gu-codigo">Código del grupo</label>
+    <input type="text" id="gu-codigo" maxlength="12" autocapitalize="characters" autocomplete="off" placeholder="Ej.: K7M2QP" value="${esc(cod)}">
+    <label for="gu-apodo">Tu apodo en el grupo</label>
+    <input type="text" id="gu-apodo" maxlength="30" placeholder="Como te conocen en el grupo" value="${esc(nombre())}">
+    <label class="g-acepto"><input type="checkbox" id="gu-acepto"> <span>Leí el <a href="privacidad.html" target="_blank" rel="noopener">aviso de privacidad</a> y lo acepto. Si soy menor de edad, mi mamá, papá o acudiente está de acuerdo.</span></label>
+    <button class="btn prim ancho" id="gu-ok" type="button">Unirme</button>
+    <p class="chica" style="margin-top:14px">¿Ya habías guardado tu progreso con Google en otro celular?</p>
+    <button class="btn ancho" id="gu-google" type="button" style="margin-top:0">Recuperarlo con Google</button>
+    <p class="chica" style="margin-top:14px">¿Eres encargado de un grupo? <button class="enlace" id="gu-enc" type="button">Entra aquí</button></p>`,
+  () => { if (estado.sinRender) { estado.sinRender = false; return; } if (estado.tab === 'hoy') render(); });
+  $('#gu-ok', h).onclick = (ev) => conCarga(ev.target, async () => {
+    const c = $('#gu-codigo', h).value, a = $('#gu-apodo', h).value.trim();
+    if (!c.trim()) { toast('Escribe el código del grupo'); return; }
+    if (!a) { toast('Escribe tu apodo'); return; }
+    if (!$('#gu-acepto', h).checked) { toast('Para unirte, marca que aceptas el aviso de privacidad'); return; }
+    const n = await cargarNube();
+    const g = await n.unirme(c, a, AVISO_VERSION);
+    if (!nombre()) guardado.escribir('uc_nombre', a);
+    ponerGrupo({ ...g, codigo: estado.nubeMod.limpiarCodigo(c) });
+    guardado.escribir('uc_codigo_pendiente', '');
+    await unirProgreso(n).catch(() => {});
+    await refrescarGrupo(n);
+    abrirHoja.cerrar(); celebrar(null); toast(`¡Bienvenido a ${g.nombre}!`);
+  });
+  $('#gu-google', h).onclick = (ev) => conCarga(ev.target, async () => {
+    const n = await cargarNube();
+    await n.entrarConGoogle();
+    const p = await unirProgreso(n);
+    const g = p?.grupo ? await n.comprobarGrupo(p.grupo).catch(() => null) : null;
+    if (g) { ponerGrupo(g); await refrescarGrupo(n); abrirHoja.cerrar(); toast('¡Progreso recuperado!'); celebrar(null); }
+    else toast('Recuperé tu progreso. Ahora únete a tu grupo con su código.');
+  });
+  $('#gu-enc', h).onclick = () => { estado.sinRender = true; abrirHoja.cerrar(); hojaSoyEncargado(); };
+}
+function hojaSoyEncargado() {
+  const h = abrirHoja(`<h2>Encargados del grupo</h2>
+    <p class="chica">Entra con tu cuenta de Google y el código de encargado que te dieron. Desde aquí publicas avisos, llevas la agenda y compartes el código para que los demás se unan.</p>
+    <label for="ge-codigo">Código de encargado</label>
+    <input type="text" id="ge-codigo" maxlength="14" autocapitalize="characters" autocomplete="off" placeholder="Empieza por E">
+    <label for="ge-nombre">Tu nombre</label>
+    <input type="text" id="ge-nombre" maxlength="60" placeholder="Como te verán los demás encargados" value="${esc(nombre())}">
+    <label class="g-acepto"><input type="checkbox" id="ge-acepto"> <span>Leí el <a href="privacidad.html" target="_blank" rel="noopener">aviso de privacidad</a> y lo acepto.</span></label>
+    <button class="btn prim ancho" id="ge-ok" type="button">Entrar con Google</button>
+    <p class="chica" style="margin-top:14px">¿Administras unicordis? <button class="enlace" id="ge-admin" type="button">Entra solo con Google</button></p>`,
+  () => { if (estado.sinRender) { estado.sinRender = false; return; } if (estado.tab === 'hoy') render(); });
+  $('#ge-ok', h).onclick = (ev) => conCarga(ev.target, async () => {
+    const c = $('#ge-codigo', h).value;
+    if (!c.trim()) { toast('Escribe el código de encargado'); return; }
+    if (!$('#ge-acepto', h).checked) { toast('Para entrar, marca que aceptas el aviso de privacidad'); return; }
+    const n = await cargarNube();
+    const g = await n.serEncargado(c, $('#ge-nombre', h).value, AVISO_VERSION);
+    ponerGrupo(g);
+    await unirProgreso(n).catch(() => {});
+    await refrescarGrupo(n);
+    estado.sinRender = true; abrirHoja.cerrar(); toast(`Ya eres encargado de ${g.nombre}`); hojaPanelGrupo();
+  });
+  $('#ge-admin', h).onclick = (ev) => conCarga(ev.target, async () => {
+    const n = await cargarNube();
+    await n.entrarConGoogle();
+    if (await n.soyAdmin()) { estado.esAdmin = true; estado.sinRender = true; abrirHoja.cerrar(); hojaAdmin(); }
+    else toast('Esta cuenta de Google no administra unicordis');
+  });
+}
+function hojaMiGrupo() {
+  const g = estado.grupo; if (!g) return hojaUnirme();
+  if (g.rol === 'encargado') return hojaPanelGrupo();
+  const anonimo = estado.nube?.yo()?.isAnonymous !== false;
+  const h = abrirHoja(`<h2>${esc(g.nombre)}</h2>
+    <p class="chica">Estás en el grupo como <b>${esc(g.apodo || '')}</b>. Tu avance (días, pasos del reto y favoritas) se guarda en la nube. Tus respuestas escritas se quedan solo en este celular.</p>
+    ${anonimo ? `<h3>No pierdas tu avance</h3><p class="chica">Si cambias de celular, podrás recuperarlo entrando con Google. Tu correo no se muestra al grupo.</p>
+      <button class="btn ancho" id="gm-google" type="button" style="margin-top:0">Guardar mi avance con Google</button>` : '<p class="chica">Tu avance está unido a tu cuenta de Google.</p>'}
+    <h3>Tu apodo</h3>
+    <div class="fila"><input type="text" id="gm-apodo" maxlength="30" value="${esc(g.apodo || '')}"><button class="btn" id="gm-apodo-ok" type="button">Cambiar</button></div>
+    <button class="btn ancho" id="gm-invitar" type="button">Invitar a alguien al grupo</button>
+    <button class="btn ancho g-salir" id="gm-salir" type="button">Salir del grupo</button>`);
+  $('#gm-google', h)?.addEventListener('click', (ev) => conCarga(ev.target, async () => {
+    const n = await cargarNube(); const r = await n.entrarConGoogle();
+    if (r.cambio) { // esa cuenta de Google ya existía: se une el avance y se vuelve a entrar al grupo
+      await unirProgreso(n);
+      const p = await n.bajarPerfil();
+      if (!(p?.grupo && await n.comprobarGrupo(p.grupo))) { const g2 = await n.unirme(g.codigo, g.apodo, AVISO_VERSION).catch(() => null); if (g2) ponerGrupo({ ...g2, codigo: g.codigo }); }
+    } else await n.subirProgreso(datosNube());
+    abrirHoja.cerrar(); toast('Listo: tu avance queda guardado con Google');
+  }));
+  $('#gm-apodo-ok', h).onclick = (ev) => conCarga(ev.target, async () => {
+    const a = $('#gm-apodo', h).value.trim(); if (!a) return;
+    const n = await cargarNube(); await n.cambiarApodo(g.id, a);
+    ponerGrupo({ ...g, apodo: a }); toast('Apodo cambiado');
+  });
+  $('#gm-invitar', h).onclick = compartirApp;
+  $('#gm-salir', h).onclick = (ev) => {
+    if (ev.target.dataset.seguro !== '1') { ev.target.dataset.seguro = '1'; ev.target.textContent = 'Toca otra vez para salir del grupo'; return; }
+    conCarga(ev.target, async () => { const n = await cargarNube(); subirYa(); await n.salirDelGrupo(g); ponerGrupo(null); abrirHoja.cerrar(); toast('Saliste del grupo. Tu avance sigue en este celular.'); });
+  };
+}
+function linkInvitacion(codigo) { return `${urlApp()}?g=${encodeURIComponent(codigo)}`; }
+async function compartirTexto(texto, aviso = 'Copiado. Pégalo en el chat del grupo.') {
+  if (navigator.share) { try { await navigator.share({ text: texto }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(texto); toast(aviso); } catch { toast(texto); }
+}
+async function hojaPanelGrupo() {
+  const g = estado.grupo; if (!g || g.rol !== 'encargado') return;
+  const h = abrirHoja(`<h2>${esc(g.nombre)}</h2><p class="chica">Panel de encargados</p><div class="vacio">Cargando…</div>`);
+  let n, datos;
+  try { n = await cargarNube(); const g2 = await n.comprobarGrupo(g); if (g2) ponerGrupo({ ...g, ...g2 }); datos = await Promise.all([n.avisos(g.id), n.agenda(g.id), n.integrantes(g.id)]); }
+  catch (e) { if (h.isConnected && !h.hidden) $('.vacio', h).textContent = errorNube(e); return; }
+  if (h.hidden) return;
+  const [av, ag, gente] = datos;
+  const hoy = hoyISO();
+  const gg = estado.grupo;
+  h.innerHTML = `<div class="asa"></div><button class="cerrar" type="button" aria-label="Cerrar">✕</button>
+    <h2>${esc(gg.nombre)}</h2><p class="chica">Panel de encargados</p>
+    <h3>Para que se unan</h3>
+    <div class="g-codigo"><span>Código del grupo</span><b>${esc(gg.codigo || '')}</b></div>
+    <button class="btn prim ancho" id="gp-invitar" type="button">Compartir la invitación</button>
+    <h3>Avisos</h3>
+    <textarea id="gp-aviso" maxlength="500" placeholder="Escribe un aviso para el grupo"></textarea>
+    <label for="gp-hasta">Se muestra hasta (opcional)</label>
+    <input type="date" id="gp-hasta" min="${hoy}">
+    <button class="btn prim ancho" id="gp-publicar" type="button">Publicar aviso</button>
+    ${av.length ? av.map((a) => `<div class="g-item"><div><p>${esc(a.texto)}</p><small>${esc(fechaCorta(a.fecha.slice(0, 10)))}${a.hasta ? ' · hasta ' + esc(fechaCorta(a.hasta)) : ''}${a.autor ? ' · ' + esc(a.autor) : ''}</small></div><button class="btn" type="button" data-borrar-aviso="${esc(a.id)}">Quitar</button></div>`).join('') : '<p class="chica">No hay avisos publicados.</p>'}
+    <h3>Agenda</h3>
+    <input type="text" id="gp-ev-t" maxlength="80" placeholder="Actividad (ej.: Novena de Navidad)">
+    <div class="fila"><input type="date" id="gp-ev-f" min="${hoy}"><input type="time" id="gp-ev-h"></div>
+    <input type="text" id="gp-ev-l" maxlength="120" placeholder="Lugar (opcional)">
+    <input type="text" id="gp-ev-d" maxlength="200" placeholder="Qué llevar u otra nota (opcional)">
+    <button class="btn prim ancho" id="gp-ev-ok" type="button">Agregar a la agenda</button>
+    ${ag.filter((e) => e.fecha >= hoy).map((e) => `<div class="g-item"><div><p><b>${esc(e.titulo)}</b></p><small>${esc(fechaCorta(e.fecha))}${e.hora ? ' · ' + esc(e.hora) : ''}${e.lugar ? ' · ' + esc(e.lugar) : ''}</small></div><button class="btn" type="button" data-borrar-ev="${esc(e.id)}">Quitar</button></div>`).join('')}
+    <h3>Quiénes están (${gente.miembros.length})</h3>
+    <p class="chica">${gente.miembros.length ? gente.miembros.map(esc).join(', ') : 'Todavía nadie se ha unido con el código.'}</p>
+    <p class="chica">Encargados: ${gente.encargados.map(esc).join(', ')}</p>
+    <h3>Ajustes del grupo</h3>
+    <label for="gp-nombre">Nombre del grupo</label>
+    <div class="fila"><input type="text" id="gp-nombre" maxlength="60" value="${esc(gg.nombre)}"><button class="btn" id="gp-nombre-ok" type="button">Guardar</button></div>
+    <p class="chica">Si el código circuló donde no debía, cámbialo: quienes ya están siguen dentro y el código anterior deja de servir.</p>
+    <button class="btn ancho" id="gp-codigo" type="button">Cambiar el código del grupo</button>
+    <button class="btn ancho g-salir" id="gp-salir" type="button">Dejar de ser encargado</button>`;
+  $('.cerrar', h).onclick = () => abrirHoja.cerrar();
+  const otraVez = () => { estado.sinRender = true; abrirHoja.cerrar(); hojaPanelGrupo(); };
+  $('#gp-invitar', h).onclick = () => compartirTexto(`Te invito a unicordis, la app de ${gg.nombre} para vivir cada día con la Palabra, con un solo corazón. Ábrela aquí y únete con el código ${gg.codigo}: ${linkInvitacion(gg.codigo)}`);
+  $('#gp-publicar', h).onclick = (ev) => conCarga(ev.target, async () => {
+    const t = $('#gp-aviso', h).value.trim(); if (!t) { toast('Escribe el aviso'); return; }
+    await n.publicarAviso(gg.id, t, $('#gp-hasta', h).value, gg.apodo); await refrescarGrupo(n); toast('Aviso publicado'); otraVez();
+  });
+  h.querySelectorAll('[data-borrar-aviso]').forEach((b) => { b.onclick = () => conCarga(b, async () => { await n.borrarAviso(gg.id, b.dataset.borrarAviso); await refrescarGrupo(n); otraVez(); }); });
+  $('#gp-ev-ok', h).onclick = (ev) => conCarga(ev.target, async () => {
+    const titulo = $('#gp-ev-t', h).value.trim(), fecha = $('#gp-ev-f', h).value;
+    if (!titulo || !fecha) { toast('Escribe la actividad y la fecha'); return; }
+    const hr = $('#gp-ev-h', h).value;
+    await n.guardarEvento(gg.id, { titulo, fecha, hora: hr ? horaBonita(hr) : '', lugar: $('#gp-ev-l', h).value, detalle: $('#gp-ev-d', h).value });
+    await refrescarGrupo(n); toast('Agregado a la agenda'); otraVez();
+  });
+  h.querySelectorAll('[data-borrar-ev]').forEach((b) => { b.onclick = () => conCarga(b, async () => { await n.borrarEvento(gg.id, b.dataset.borrarEv); await refrescarGrupo(n); otraVez(); }); });
+  $('#gp-nombre-ok', h).onclick = (ev) => conCarga(ev.target, async () => {
+    const nn = $('#gp-nombre', h).value.trim(); if (!nn) return;
+    await n.cambiarNombre(gg.id, nn); ponerGrupo({ ...gg, nombre: nn }); toast('Nombre guardado'); otraVez();
+  });
+  $('#gp-codigo', h).onclick = (ev) => {
+    if (ev.target.dataset.seguro !== '1') { ev.target.dataset.seguro = '1'; ev.target.textContent = 'Toca otra vez para cambiar el código'; return; }
+    conCarga(ev.target, async () => { const c = await n.cambiarCodigo(gg.id); ponerGrupo({ ...gg, codigo: c }); toast('Código cambiado'); otraVez(); });
+  };
+  $('#gp-salir', h).onclick = (ev) => {
+    if (ev.target.dataset.seguro !== '1') { ev.target.dataset.seguro = '1'; ev.target.textContent = 'Toca otra vez para confirmar'; return; }
+    conCarga(ev.target, async () => { await n.salirDelGrupo(gg); ponerGrupo(null); abrirHoja.cerrar(); toast('Ya no eres encargado de este grupo'); });
+  };
+}
+function horaBonita(hhmm) {
+  const [hh, mm] = hhmm.split(':').map(Number);
+  const s = hh < 12 ? 'a. m.' : 'p. m.'; const h12 = ((hh + 11) % 12) + 1;
+  return `${h12}:${String(mm).padStart(2, '0')} ${s}`;
+}
+async function hojaAdmin() {
+  const h = abrirHoja('<h2>Administrar unicordis</h2><div class="vacio">Cargando…</div>');
+  let n, grupos;
+  try { n = await cargarNube(); grupos = await n.listarGrupos(); } catch (e) { $('.vacio', h).textContent = errorNube(e); return; }
+  if (h.hidden) return;
+  h.innerHTML = `<div class="asa"></div><button class="cerrar" type="button" aria-label="Cerrar">✕</button>
+    <h2>Administrar unicordis</h2>
+    <h3>Crear un grupo</h3>
+    <div class="fila"><input type="text" id="ga-nombre" maxlength="60" placeholder="Nombre del grupo"><button class="btn prim" id="ga-crear" type="button">Crear</button></div>
+    <div id="ga-nuevo"></div>
+    <h3>Grupos (${grupos.length})</h3>
+    ${grupos.map((g) => `<div class="g-item"><div><p><b>${esc(g.nombre)}</b></p><small>Código de integrantes: ${esc(g.codigo || '')}</small></div>
+      <button class="btn" type="button" data-cod-enc="${esc(g.id)}" data-nombre="${esc(g.nombre)}">Código de encargado</button></div>`).join('') || '<p class="chica">Aún no hay grupos.</p>'}
+    <p class="chica" style="margin-top:12px">Cada código de encargado sirve para que una persona entre como encargada con su Google. Envíalo solo a quien vaya a administrar el grupo.</p>`;
+  $('.cerrar', h).onclick = () => abrirHoja.cerrar();
+  const mostrar = (nombreG, enc, codigo) => {
+    const texto = `Hola. Te comparto el acceso de encargado de ${nombreG} en unicordis. Abre ${urlApp()} , toca el menú, entra en «Mi grupo», luego en «Soy encargado», y usa este código con tu cuenta de Google: ${enc}`;
+    $('#ga-nuevo', h).innerHTML = `<div class="g-codigo"><span>${esc(nombreG)}${codigo ? ' · integrantes: ' + esc(codigo) : ''}</span><b>${esc(enc)}</b></div>
+      <button class="btn prim ancho" id="ga-enviar" type="button">Enviar el código de encargado</button>`;
+    $('#ga-enviar', h).onclick = () => compartirTexto(texto, 'Mensaje copiado');
+  };
+  $('#ga-crear', h).onclick = (ev) => conCarga(ev.target, async () => {
+    const nom = $('#ga-nombre', h).value.trim(); if (!nom) { toast('Escribe el nombre del grupo'); return; }
+    const g = await n.crearGrupo(nom); toast('Grupo creado'); mostrar(g.nombre, g.codigoEncargado, g.codigo);
+  });
+  h.querySelectorAll('[data-cod-enc]').forEach((b) => { b.onclick = () => conCarga(b, async () => { const enc = await n.nuevoCodigoEncargado(b.dataset.codEnc); mostrar(b.dataset.nombre, enc); }); });
 }
 
 /* ---------- HOY: tarjeta del día ---------- */
 function cabeceraSaludo() {
   const n = nombre(); const a = avanceReto();
   return `<div class="saludo"><div class="hola">${saludo()}${n ? `, <b>${esc(n)}</b>` : ''}</div>
-    ${a ? `<button class="pill" type="button" data-ir-reto>Reto ${a.n}/${a.total} <span class="mini"><i style="width:${100 * a.n / a.total}%"></i></span></button>` : ''}</div>`;
+    ${a ? `<button class="pill" type="button" data-ir-reto>Reto ${a.n}/${a.total} <span class="mini"><i style="width:${100 * a.n / a.total}%"></i></span></button>` : ''}</div>${bloqueGrupo()}`;
 }
 function renderEspera(v, fecha, primera) {
   const r = estado.reto;
-  v.innerHTML = `${nombre() ? `<div class="saludo"><div class="hola">${saludo()}, <b>${esc(nombre())}</b></div></div>` : ''}<div class="espera">
+  v.innerHTML = `${nombre() ? `<div class="saludo"><div class="hola">${saludo()}, <b>${esc(nombre())}</b></div></div>` : ''}${bloqueGrupo()}<div class="espera">
       ${SVG_CORAZON}
       <div class="falta">${diasEntre(fecha, primera) === 1 ? 'Empieza mañana' : 'Falta poco'}</div>
       <h1>${esc(r?.titulo || 'El reto empieza pronto')}</h1>
@@ -1118,11 +1426,15 @@ async function cargarAgenda() {
 }
 async function renderAgenda(v) {
   v.innerHTML = '<div class="vacio">Cargando…</div>';
-  const ag = await cargarAgenda();
+  const ag = estado.grupo
+    ? { eventos: guardado.leer('uc_agenda_grupo', []).map((e) => ({ actividad: e.titulo, fecha: e.fecha, hora: e.hora, lugar: e.lugar, llevar: e.detalle })) }
+    : await cargarAgenda();
   const hoy = hoyISO();
   const proximos = (ag.eventos || []).filter((e) => (e.fecha || '') >= hoy).sort((a, b) => (a.fecha + (a.hora || '')).localeCompare(b.fecha + (b.hora || '')));
-  v.innerHTML = `<h2 class="sec">Agenda de ${esc(estado.config?.grupo || 'el grupo')}</h2>
+  v.innerHTML = `<h2 class="sec">Agenda de ${esc(nombreGrupo() || 'el grupo')}</h2>
     <p class="sub">Próximas actividades del grupo.${ag.ejemplo ? ' Estos eventos son de ejemplo.' : ''}</p>
+    ${estado.grupo?.rol === 'encargado' ? '<button class="btn ancho" type="button" data-g="panel">Agregar o quitar actividades</button>' : ''}
+    ${conNube() && !estado.grupo ? '<button class="btn ancho" type="button" data-g="unirme">Unirme a mi grupo para ver su agenda</button>' : ''}
     ${proximos.length ? proximos.map((e) => {
       const d = aFecha(e.fecha);
       const dd = new Intl.DateTimeFormat('es-CO', { timeZone: 'UTC', day: 'numeric' }).format(d);
@@ -1130,7 +1442,7 @@ async function renderAgenda(v) {
       return `<div class="evento"><div class="cal"><b>${dd}</b><span>${esc(mm)}</span></div>
         <div><div class="t">${esc(e.actividad)}</div>
         <div class="m">${esc(fechaLarga(e.fecha))}${e.hora ? ' · ' + esc(e.hora) : ''}${e.lugar ? ' · ' + esc(e.lugar) : ''}</div>
-        ${e.llevar ? `<div class="m">Llevar: ${esc(e.llevar)}</div>` : ''}</div></div>`;
+        ${e.llevar ? `<div class="m">${estado.grupo ? '' : 'Llevar: '}${esc(e.llevar)}</div>` : ''}</div></div>`;
     }).join('') : `<div class="vacio"><div class="big">▦</div><p>Por ahora no hay actividades anunciadas.<br>Cuando el grupo programe una, aparece aquí.</p></div>`}`;
 }
 
@@ -1199,7 +1511,20 @@ async function iniciar() {
     inp.onchange = () => { if (inp.value) { sessionStorage.setItem('uc_demo_fecha', inp.value); render(); } };
     $('#demo-hoy').onclick = () => { sessionStorage.removeItem('uc_demo_fecha'); inp.value = hoyISO(); render(); };
   }
+  estado.grupo = conNube() ? guardado.leer('uc_grupo', null) : null;
+  estado.avisos = estado.grupo ? guardado.leer('uc_avisos', []) : [];
+  const params = new URLSearchParams(location.search);
+  if (conNube() && params.get('g') && !estado.grupo) guardado.escribir('uc_codigo_pendiente', params.get('g').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12));
   const nuevoDia = registrarVisita(); pintarRacha(); idDispositivo(); pedirPersistencia();
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-g]'); if (!b) return;
+    const acc = b.dataset.g;
+    if (acc === 'unirme') hojaUnirme();
+    else if (acc === 'panel') hojaPanelGrupo();
+    else if (acc === 'luego') { guardado.escribir('uc_grupo_luego', true); b.closest('.g-invita')?.remove(); toast('Cuando quieras, entra desde el menú, en «Mi grupo»'); }
+    else if (acc === 'visto') { guardado.escribir('uc_avisos_vistos', [...guardado.leer('uc_avisos_vistos', []), b.dataset.id].slice(-100)); b.closest('.g-aviso')?.remove(); }
+  });
+  addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') subirYa(); });
   $('#racha').onclick = hojaRacha;
   $('#mas').onclick = hojaMas;
   document.querySelectorAll('.tabs button').forEach((b) => { b.onclick = () => irA(b.dataset.tab); });
@@ -1207,7 +1532,10 @@ async function iniciar() {
   addEventListener('online', red); addEventListener('offline', red); red();
   render();
   if (!guardado.leer('uc_bienvenida', false)) hojaBienvenida();
+  else if (conNube() && params.get('admin') !== null) hojaSoyEncargado();
+  else if (conNube() && guardado.leer('uc_codigo_pendiente', '') && !estado.grupo) hojaUnirme();
   else if (nuevoDia) celebrarRacha();
+  sincronizar();
   if ('serviceWorker' in navigator) {
     const habia = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
