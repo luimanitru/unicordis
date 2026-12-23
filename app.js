@@ -69,7 +69,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '14';
+const APP_VERSION = '15';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -138,6 +138,7 @@ function marcarHecho(fecha, si) {
   if (si && !estaHecho(fecha)) contar('lo-hice');
   if (p) { const h = retoHechos(); h[p.n] = si; guardado.escribir('uc_reto_' + estado.reto.id, h); }
   else { const h = guardado.leer('uc_hechos', {}); h[fecha] = si; guardado.escribir('uc_hechos', h); }
+  if (si) setTimeout(ofrecerAviso, 2200);
 }
 function avanceReto() {
   const r = estado.reto; if (!r) return null;
@@ -488,21 +489,21 @@ function inicioRecordatorio() {
 }
 function compacto(d) { return d.toISOString().replace(/[-:]/g, '').replace(/\.\d+/, ''); }
 function enlaceGoogle(hora) {
-  const ini = inicioRecordatorio(), fin = finReto();
+  const ini = inicioRecordatorio();
   const a = compacto(inicioDia(ini, hora)), b = compacto(new Date(inicioDia(ini, hora).getTime() + 10 * 60000));
   const p = new URLSearchParams({
     action: 'TEMPLATE', text: 'unicordis: la tarjeta del día', dates: `${a}/${b}`, ctz: TZ,
     details: 'Abre unicordis y lee la tarjeta de hoy: ' + urlApp(),
-    recur: 'RRULE:FREQ=DAILY;UNTIL=' + compacto(new Date(inicioDia(sumarDias(fin, 1)).getTime() - 1000)),
+    recur: 'RRULE:FREQ=DAILY',
   });
   return 'https://calendar.google.com/calendar/render?' + p.toString();
 }
 function descargarIcs(hora) {
-  const ini = inicioRecordatorio(), fin = finReto();
+  const ini = inicioRecordatorio();
   const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//unicordis//ES', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
     'UID:unicordis-' + Date.now() + '@unicordis', 'DTSTAMP:' + compacto(new Date()),
     'DTSTART:' + compacto(inicioDia(ini, hora)), 'DURATION:PT10M',
-    'RRULE:FREQ=DAILY;UNTIL=' + compacto(new Date(inicioDia(sumarDias(fin, 1)).getTime() - 1000)),
+    'RRULE:FREQ=DAILY',
     'SUMMARY:unicordis: la tarjeta del día', 'DESCRIPTION:Abre unicordis y lee la tarjeta de hoy.', 'URL:' + urlApp(),
     'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:unicordis', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'];
   const a = document.createElement('a');
@@ -510,22 +511,101 @@ function descargarIcs(hora) {
   a.download = 'unicordis-recordatorio.ics'; a.click();
   toast('Abre el archivo descargado para agregarlo a tu calendario');
 }
+const textoHora = (h) => (h <= 12 ? h + ':00 ' + (h < 12 ? 'a. m.' : 'm.') : (h - 12) + ':00 p. m.');
+function selectorHora(id, hora) {
+  return `<select id="${id}" aria-label="Hora del recordatorio">${HORAS.map((h) => `<option value="${h}" ${h === hora ? 'selected' : ''}>A las ${textoHora(h)}</option>`).join('')}</select>`;
+}
 function bloqueRecordatorio() {
-  const fin = finReto();
-  if (!fin || hoyISO() > fin) return '';
   const hora = guardado.leer('uc_hora', 20);
+  const conAviso = avisosDisponibles();
   return `<h3>Recordatorio diario</h3>
-    <p class="chica">Pon un aviso en tu calendario para leer la tarjeta cada día hasta el ${esc(fechaLarga(fin))}.</p>
-    <select id="rc-hora" aria-label="Hora del recordatorio">${HORAS.map((h) => `<option value="${h}" ${h === hora ? 'selected' : ''}>A las ${h <= 12 ? h + ':00 ' + (h < 12 ? 'a. m.' : 'm.') : (h - 12) + ':00 p. m.'}</option>`).join('')}</select>
+    <p class="chica">${conAviso ? 'Elige la hora y te recordamos cada día leer la tarjeta.' : 'Pon un aviso en tu calendario para leer la tarjeta cada día.'}</p>
+    ${selectorHora('rc-hora', hora)}
+    ${conAviso ? '<div id="rc-aviso" class="rc-aviso"></div><p class="chica" style="margin-top:12px">O ponlo en tu calendario:</p>' : ''}
     <div class="fila" style="margin-top:10px">
-      <a class="btn prim" id="rc-google" href="${esc(enlaceGoogle(hora))}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Google Calendar</a>
+      <a class="btn ${conAviso ? '' : 'prim'}" id="rc-google" href="${esc(enlaceGoogle(hora))}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Google Calendar</a>
       <button class="btn" id="rc-ics" type="button">Otro calendario</button>
     </div>`;
 }
 function conectarRecordatorio(h) {
   const sel = $('#rc-hora', h); if (!sel) return;
-  sel.onchange = () => { const v = Number(sel.value); guardado.escribir('uc_hora', v); $('#rc-google', h).href = enlaceGoogle(v); };
+  sel.onchange = async () => {
+    const v = Number(sel.value); guardado.escribir('uc_hora', v); $('#rc-google', h).href = enlaceGoogle(v);
+    if (avisoActivo()) {
+      try { await (await avisos()).cambiarHora(v); toast(`Listo: te aviso a las ${textoHora(v)}`); } catch { toast('No se pudo cambiar la hora. Revisa tu conexión.'); }
+      pintarAviso(h);
+    }
+  };
   $('#rc-ics', h).onclick = () => descargarIcs(Number(sel.value));
+  pintarAviso(h);
+}
+
+/* ---------- Aviso diario en el celular (solo si config.json trae "avisos") ---------- */
+const avisosDisponibles = () => !!estado.config?.avisos?.vapidKey;
+const pushPosible = () => typeof Notification !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window;
+const avisoActivo = () => !!guardado.leer('uc_aviso_token', '');
+let promesaAvisos = null;
+function avisos() {
+  if (!promesaAvisos) promesaAvisos = (async () => {
+    const m = window.__ucAvisosMod || await import('./avisos.js');
+    const k = window.__ucKitAvisos || await m.cargarKit();
+    return m.crearAvisos(estado.config.avisos, k, {
+      registro: () => navigator.serviceWorker.ready,
+      guardar: (a, b) => guardado.escribir(a, b), leer: (a, b) => guardado.leer(a, b),
+    });
+  })().catch((e) => { promesaAvisos = null; throw e; });
+  return promesaAvisos;
+}
+function estadoAviso() {
+  if (!avisosDisponibles()) return 'apagado';
+  if (esIOS && !instalada()) return 'instalar';
+  if (!pushPosible()) return 'no-soportado';
+  if (avisoActivo()) return 'activo';
+  if (Notification.permission === 'denied') return 'bloqueado';
+  return 'listo';
+}
+function pintarAviso(h) {
+  const c = $('#rc-aviso', h); if (!c) return;
+  const e = estadoAviso();
+  const hora = guardado.leer('uc_hora', 20);
+  c.innerHTML = {
+    instalar: '<p class="chica"><b>Aviso en el iPhone:</b> primero instala la app (en Safari toca Compartir, luego «Agregar a pantalla de inicio») y ábrela desde el ícono. Ahí podrás activar el aviso.</p>',
+    'no-soportado': '<p class="chica">Este navegador no permite avisos. Usa el calendario.</p>',
+    bloqueado: '<p class="chica">Bloqueaste los avisos de esta página. Para recibirlos, permítelos en los ajustes del navegador y vuelve aquí.</p>',
+    activo: `<p class="aviso-ok">✓ Te aviso cada día a las ${esc(textoHora(hora))}</p><button class="btn ancho" id="rc-off" type="button">Dejar de recibir el aviso</button>`,
+    listo: '<button class="btn prim ancho" id="rc-on" type="button">Avisarme en el celular</button>',
+  }[e] || '';
+  $('#rc-on', c)?.addEventListener('click', () => activarAviso(Number($('#rc-hora', h)?.value || hora), () => pintarAviso(h)));
+  $('#rc-off', c)?.addEventListener('click', async (ev) => {
+    ev.currentTarget.disabled = true;
+    try { await (await avisos()).desactivar(); toast('Listo: ya no te llegará el aviso'); contar('avisos-desactivados'); } catch { toast('No se pudo desactivar. Revisa tu conexión.'); }
+    pintarAviso(h);
+  });
+}
+async function activarAviso(hora, despues) {
+  try {
+    guardado.escribir('uc_hora', hora);
+    // El permiso se pide primero, todavía dentro del toque (Safari lo exige), y luego se carga Firebase.
+    const p = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+    if (p !== 'granted') { toast(p === 'denied' ? 'Bloqueaste los avisos. Puedes permitirlos en los ajustes del navegador.' : 'No se activó el aviso.'); despues?.(); return; }
+    const r = await (await avisos()).activar(hora);
+    if (r.ok) { toast(`Listo: mañana te aviso a las ${textoHora(hora)}`); contar('avisos-activados'); }
+    else if (r.motivo === 'bloqueado') toast('Bloqueaste los avisos. Puedes permitirlos en los ajustes del navegador.');
+    else toast('No se activó el aviso.');
+  } catch { toast('No se pudo activar el aviso. Revisa tu conexión e inténtalo de nuevo.'); }
+  despues?.();
+}
+// Se ofrece una sola vez, después del primer «Lo hice», nunca al abrir la app.
+function ofrecerAviso() {
+  if (estadoAviso() !== 'listo' || guardado.leer('uc_aviso_ofrecido', false) || $('#hoja:not([hidden])')) return;
+  guardado.escribir('uc_aviso_ofrecido', true);
+  const h = abrirHoja(`<h2>¿Te aviso cada día?</h2>
+    <p>Te llega un aviso al celular con la tarjeta del día, a la hora que elijas. Puedes quitarlo cuando quieras en el menú ☰.</p>
+    ${selectorHora('of-hora', guardado.leer('uc_hora', 20))}
+    <button class="btn prim ancho" id="of-si" type="button">Sí, avísame</button>
+    <button class="btn ancho" id="of-no" type="button">Ahora no</button>`);
+  $('#of-si', h).onclick = () => { const v = Number($('#of-hora', h).value); abrirHoja.cerrar(); activarAviso(v); };
+  $('#of-no', h).onclick = () => abrirHoja.cerrar();
 }
 function hojaRecordatorio() { const h = abrirHoja(bloqueRecordatorio().replace('<h3>', '<h2>').replace('</h3>', '</h2>')); conectarRecordatorio(h); }
 
@@ -566,6 +646,7 @@ function hojaMas() {
     <p class="chica">unicordis es una app para grupos católicos: cada día una tarjeta con la Palabra, una pregunta y una acción, para que el grupo permanezca en sintonía, con un solo corazón. Cada grupo puede tener su propio reto, su agenda y sus tarjetas.</p>
     <p class="chica">Las citas bíblicas de las tarjetas son de la ${esc(fuente)}. El botón de lecturas abre las lecturas del día en la página en español de la Conferencia de Obispos Católicos de Estados Unidos, que siguen el mismo calendario que Colombia en estas fechas.</p>
     <p class="chica">Tus respuestas, tu racha y lo que marcas se guardan solo en este celular. Nadie más los ve. Si borras los datos del navegador, se pierden.</p>
+    ${avisosDisponibles() ? '<p class="chica">Si activas el aviso diario, en Firebase (de Google) se guardan solo el identificador de avisos de este celular y la hora que elegiste, para poder enviarte el aviso. Si lo desactivas, se borran.</p>' : ''}
     ${estado.config?.contador ? '<p class="chica">Para saber cuánto se usa la app, se cuentan de forma anónima las visitas y las tarjetas abiertas, sin cookies ni datos personales.</p>' : ''}
     ${estado.config?.grupo ? `<p class="chica">Tu grupo en unicordis: <b>${esc(estado.config.grupo)}</b></p>` : ''}`, () => { if (estado.sinRender) { estado.sinRender = false; return; } if (estado.tab === 'hoy') render(); });
   $('#mn-nombre', h).oninput = (e) => guardado.escribir('uc_nombre', e.target.value.trim());
@@ -602,7 +683,7 @@ function renderEspera(v, fecha, primera) {
       <p>Del ${esc(fechaLarga(primera))} al ${esc(fechaLarga(finReto() || primera))}, cada día encuentras aquí una tarjeta con la Palabra de Dios, una pregunta para pensar y una acción sencilla para vivir.</p>
       ${COMO}
       <button class="btn prim ancho" type="button" data-ir-reto>Ver los ${r?.pasos?.length || ''} pasos del reto</button>
-      ${bloqueRecordatorio() ? '<button class="btn ancho" type="button" id="es-rec">Ponerme un recordatorio diario</button>' : ''}
+      <button class="btn ancho" type="button" id="es-rec">Ponerme un recordatorio diario</button>
     </div>${bloqueInstalar()}`;
   const meta = inicioDia(primera);
   const tic = () => {
@@ -1265,6 +1346,7 @@ async function iniciar() {
   addEventListener('online', red); addEventListener('offline', red); red();
   render();
   revisarAgenda();
+  if (avisosDisponibles() && avisoActivo() && pushPosible()) avisos().then((a) => a.revisar()).catch(() => {});
   contar('/', false);
   if (instalada()) contar('abre-instalada');
   if (!guardado.leer('uc_bienvenida', false)) hojaBienvenida();

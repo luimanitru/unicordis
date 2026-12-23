@@ -512,3 +512,5 @@ body.con-historia { overflow: hidden; }
 
 .rep-tarjeta { display: block; margin: 10px auto 0; background: none; border: 0; padding: 6px 8px; font: inherit; font-size: 13px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .hz-rep { margin-top: 14px; }
+.rc-aviso { margin-top: 10px; }
+.aviso-ok { margin: 0 0 6px; font-weight: 600; color: var(--ink); }

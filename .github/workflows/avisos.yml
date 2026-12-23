@@ -1,0 +1,28 @@
+name: Aviso diario de unicordis
+on:
+  schedule:
+    # Horas de la app en Colombia (UTC-5): 6, 7, 12, 18, 20 y 21 h. GitHub puede demorar unos minutos.
+    - cron: '2 11,12,17,23,1,2 * * *'
+  workflow_dispatch:
+    inputs:
+      hora:
+        description: 'Hora de prueba (6, 7, 12, 18, 20 o 21). Vacío = la hora actual.'
+        required: false
+permissions:
+  contents: read
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --omit=dev --no-audit --no-fund
+        working-directory: avisos
+      - run: node enviar.mjs
+        working-directory: avisos
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          HORA_PRUEBA: ${{ github.event.inputs.hora }}

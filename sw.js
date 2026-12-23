@@ -1,8 +1,8 @@
 /* Service worker de unicordis: la app abre sin conexión.
    App: primero la copia guardada y se actualiza por detrás. Contenido: primero la red, y la copia si no hay red. */
-const VERSION = 'uc-v14';
+const VERSION = 'uc-v15';
 const APP = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
-  'icons/logo.svg', 'icons/logo-oscuro.svg', 'icons/qr.svg', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
+  'avisos.js', 'icons/logo.svg', 'icons/logo-oscuro.svg', 'icons/qr.svg', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'fonts/poppins-latin-300-normal.woff2', 'fonts/poppins-latin-400-normal.woff2', 'fonts/poppins-latin-600-normal.woff2',
   'contenido/config.json', 'contenido/indice.json'];
 
@@ -37,5 +37,27 @@ self.addEventListener('fetch', (e) => {
       return r;
     }).catch(() => guardada);
     return guardada || red;
+  }));
+});
+
+/* Aviso diario: llega desde Firebase Cloud Messaging y se muestra aquí. Tocarlo abre la app. */
+self.addEventListener('push', (e) => {
+  let p = {};
+  try { p = e.data ? e.data.json() : {}; } catch { p = {}; }
+  const n = p.notification || {}, d = p.data || {};
+  const titulo = d.titulo || n.title || 'unicordis';
+  const cuerpo = d.cuerpo || n.body || 'Tu tarjeta de hoy te espera.';
+  const url = d.url || './';
+  e.waitUntil(self.registration.showNotification(titulo, {
+    body: cuerpo, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'tarjeta-del-dia', data: { url },
+  }));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const destino = new URL(e.notification.data?.url || './', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ws) => {
+    const w = ws.find((c) => c.url.startsWith(self.registration.scope));
+    if (w) { w.navigate?.(destino); return w.focus(); }
+    return self.clients.openWindow(destino);
   }));
 });

@@ -1,0 +1,20 @@
+rules_version = '2';
+// Reglas de unicordis: solo existe la colección «avisos».
+// Cada documento se llama como el identificador de avisos de un celular y guarda solo la hora elegida.
+// Nadie puede leer ni listar los avisos desde la app; solo crear, cambiar la hora o borrar el suyo.
+// El envío diario usa una cuenta de servicio, que no pasa por estas reglas.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /avisos/{token} {
+      allow create, update: if token.size() >= 100 && token.size() <= 400
+        && request.resource.data.keys().hasOnly(['hora', 'actualizado'])
+        && request.resource.data.hora in [6, 7, 12, 18, 20, 21]
+        && request.resource.data.actualizado == request.time;
+      allow delete: if token.size() >= 100 && token.size() <= 400;
+      allow get, list: if false;
+    }
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
