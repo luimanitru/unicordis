@@ -68,10 +68,25 @@ function registrarVisita() {
   v.add(hoy); guardado.escribir('uc_visitas', [...v].sort().slice(-400));
   return true;
 }
+/* Contador de uso anónimo (GoatCounter): sin cookies ni datos personales. Solo si config.json trae "contador". */
+function contar(ruta, evento = true) {
+  const base = estado.config?.contador;
+  if (!base || estado.config?.modoDemo || /^(localhost|127\.)/.test(location.hostname)) return;
+  try {
+    const u = new URL(base);
+    u.searchParams.set('p', ruta);
+    if (evento) u.searchParams.set('e', 'true');
+    else if (document.referrer) u.searchParams.set('r', document.referrer);
+    u.searchParams.set('s', `${screen.width},${screen.height},${devicePixelRatio || 1}`);
+    u.searchParams.set('rnd', Math.random().toString(36).slice(2));
+    new Image().src = u.href;
+  } catch { /* sin contador */ }
+}
 const leidas = () => new Set(guardado.leer('uc_leidas', []));
 function marcarLeida(fecha) {
   const l = leidas(); if (l.has(fecha)) return;
   l.add(fecha); guardado.escribir('uc_leidas', [...l].sort());
+  contar('tarjeta-abierta'); contar('tarjeta-' + fecha);
 }
 function racha() {
   const v = new Set(guardado.leer('uc_visitas', []));
@@ -100,6 +115,7 @@ function estaHecho(fecha) {
 }
 function marcarHecho(fecha, si) {
   const p = pasoDe(fecha);
+  if (si && !estaHecho(fecha)) contar('lo-hice');
   if (p) { const h = retoHechos(); h[p.n] = si; guardado.escribir('uc_reto_' + estado.reto.id, h); }
   else { const h = guardado.leer('uc_hechos', {}); h[fecha] = si; guardado.escribir('uc_hechos', h); }
 }
@@ -492,6 +508,7 @@ function conectarRecordatorio(h) {
 function hojaRecordatorio() { const h = abrirHoja(bloqueRecordatorio().replace('<h3>', '<h2>').replace('</h3>', '</h2>')); conectarRecordatorio(h); }
 
 async function compartirApp() {
+  contar('invitar');
   const url = urlApp();
   const texto = `Te invito a unicordis. ${estado.config?.grupo ? 'En ' + estado.config.grupo : 'En el grupo'} la usamos para vivir cada día en sintonía, con un solo corazón: ${url}`;
   if (navigator.share) { try { await navigator.share({ text: texto }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
@@ -524,6 +541,7 @@ function hojaMas() {
     <p class="chica">unicordis es una app para grupos católicos: cada día una tarjeta con la Palabra, una pregunta y una acción, para que el grupo permanezca en sintonía, con un solo corazón. Cada grupo puede tener su propio reto, su agenda y sus tarjetas.</p>
     <p class="chica">Las citas bíblicas de las tarjetas son de la ${esc(fuente)}. El botón de lecturas abre las lecturas del día en la página en español de la Conferencia de Obispos Católicos de Estados Unidos, que siguen el mismo calendario que Colombia en estas fechas.</p>
     <p class="chica">Tus respuestas, tu racha y lo que marcas se guardan solo en este celular. Nadie más los ve. Si borras los datos del navegador, se pierden.</p>
+    ${estado.config?.contador ? '<p class="chica">Para saber cuánto se usa la app, se cuentan de forma anónima las visitas y las tarjetas abiertas, sin cookies ni datos personales.</p>' : ''}
     ${estado.config?.grupo ? `<p class="chica">Tu grupo en unicordis: <b>${esc(estado.config.grupo)}</b></p>` : ''}`, () => { if (estado.sinRender) { estado.sinRender = false; return; } if (estado.tab === 'hoy') render(); });
   $('#mn-nombre', h).oninput = (e) => guardado.escribir('uc_nombre', e.target.value.trim());
   h.querySelectorAll('[data-z]').forEach((b) => { b.onclick = () => {
@@ -992,6 +1010,7 @@ async function imagenTarjeta(d, fecha) {
   return new Promise((ok) => c.toBlob(ok, 'image/png'));
 }
 async function compartir(d, fecha) {
+  contar('compartir-tarjeta');
   const url = urlApp();
   const texto = `${d.titulo}\n«${d.cita?.texto}» (${d.cita?.ref})\n\nHoy hago esto: ${d.accion}\n\n${url}`;
   try {
@@ -1206,6 +1225,8 @@ async function iniciar() {
   const red = () => { $('#sin-red').hidden = navigator.onLine !== false; };
   addEventListener('online', red); addEventListener('offline', red); red();
   render();
+  contar('/', false);
+  if (instalada()) contar('abre-instalada');
   if (!guardado.leer('uc_bienvenida', false)) hojaBienvenida();
   else if (nuevoDia) celebrarRacha();
   if ('serviceWorker' in navigator) {
