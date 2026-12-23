@@ -1,0 +1,36 @@
+{
+ "fecha": "2026-12-30",
+ "tiempo": "Octava de Navidad",
+ "color": "blanco",
+ "celebracion": "Sexto día de la Octava de Navidad",
+ "tema": "doctrina",
+ "titulo": "Rezar es esperar con Dios",
+ "cita": {
+  "texto": "No se apartaba del Templo, sirviendo a Dios noche y día en ayunos y oraciones.",
+  "ref": "Lc 2,37"
+ },
+ "reflexion": "Ana pasó años orando sin ver resultados, hasta que un día tuvo a Jesús delante. Orar es quedarse con Dios, también cuando parece que no pasa nada. Quien persevera aprende a reconocerlo cuando llega.",
+ "pregunta": "¿Cuánto tiempo le das a Dios en silencio durante la semana?",
+ "accion": "Haz hoy 5 minutos de oración en silencio, sin celular.",
+ "catecismo": "Catecismo, 2725-2728",
+ "lecturas": {
+  "fuente": "Lecturas en la página en español de la Conferencia de Obispos Católicos de Estados Unidos.",
+  "url": "https://bible.usccb.org/es/bible/lecturas/123026.cfm",
+  "items": [
+   {
+    "tipo": "Primera lectura",
+    "ref": "1 Jn 2,12-17"
+   },
+   {
+    "tipo": "Salmo",
+    "ref": "Sal 96(95)"
+   },
+   {
+    "tipo": "Evangelio",
+    "ref": "Lc 2,36-40"
+   }
+  ]
+ },
+ "audio": "",
+ "estado": "aprobado"
+}

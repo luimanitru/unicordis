@@ -1,0 +1,36 @@
+{
+ "fecha": "2027-01-06",
+ "tiempo": "Tiempo de Navidad",
+ "color": "blanco",
+ "celebracion": "Miércoles después de Epifanía",
+ "tema": "biblia",
+ "titulo": "Volver por otro camino",
+ "cita": {
+  "texto": "Y, avisados en sueños que no volvieran a Herodes, se retiraron a su país por otro camino.",
+  "ref": "Mt 2,12"
+ },
+ "reflexion": "Después de encontrar a Jesús, los magos regresaron a casa por una ruta distinta. Hoy termina el reto, y la Navidad te invita a volver a la vida diaria con algo nuevo en el corazón. Una práctica pequeña y constante basta para que lo vivido estas dos semanas siga dando fruto.",
+ "pregunta": "¿Qué práctica de estos días quieres mantener en 2027?",
+ "accion": "Elige una práctica del reto para seguir en 2027 y cuéntasela a alguien del grupo.",
+ "catecismo": "Catecismo, 1430-1431",
+ "lecturas": {
+  "fuente": "Lecturas en la página en español de la Conferencia de Obispos Católicos de Estados Unidos.",
+  "url": "https://bible.usccb.org/es/bible/lecturas/010627.cfm",
+  "items": [
+   {
+    "tipo": "Primera lectura",
+    "ref": "1 Jn 4,11-18"
+   },
+   {
+    "tipo": "Salmo",
+    "ref": "Sal 72(71)"
+   },
+   {
+    "tipo": "Evangelio",
+    "ref": "Mc 6,45-52"
+   }
+  ]
+ },
+ "audio": "",
+ "estado": "aprobado"
+}

@@ -1,0 +1,40 @@
+{
+ "fecha": "2026-12-25",
+ "tiempo": "Navidad",
+ "color": "blanco",
+ "celebracion": "Natividad del Señor",
+ "tema": "doctrina",
+ "titulo": "Dios se hizo uno de nosotros",
+ "cita": {
+  "texto": "Y la Palabra se hizo carne, y puso su Morada entre nosotros.",
+  "ref": "Jn 1,14"
+ },
+ "reflexion": "En Navidad celebramos el centro de nuestra fe: el Hijo de Dios tomó un cuerpo como el tuyo, que se cansa y siente hambre. Desde entonces nada de lo humano le es ajeno. Tu vida de todos los días es el lugar donde Él quiere encontrarte.",
+ "pregunta": "¿En qué parte de tu vida diaria te cuesta creer que Dios está presente?",
+ "accion": "Saluda hoy a alguien que vaya a pasar esta Navidad solo.",
+ "catecismo": "Catecismo, 456-460",
+ "lecturas": {
+  "fuente": "Lecturas en la página en español de la Conferencia de Obispos Católicos de Estados Unidos.",
+  "url": "https://bible.usccb.org/es/bible/lecturas/122526-Day.cfm",
+  "items": [
+   {
+    "tipo": "Primera lectura",
+    "ref": "Is 52,7-10"
+   },
+   {
+    "tipo": "Salmo",
+    "ref": "Sal 98(97)"
+   },
+   {
+    "tipo": "Segunda lectura",
+    "ref": "Heb 1,1-6"
+   },
+   {
+    "tipo": "Evangelio",
+    "ref": "Jn 1,1-18"
+   }
+  ]
+ },
+ "audio": "",
+ "estado": "aprobado"
+}
