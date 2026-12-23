@@ -154,9 +154,10 @@ function irA(tab, extra) {
 async function render(extra = {}) {
   clearInterval(estado.reloj);
   callar();
+  estado.historia?.cerrar(true);
   const v = $('#vista');
   animar(v);
-  if (estado.tab === 'hoy') return renderHoy(v, extra.fecha || fechaActiva(), extra.origen);
+  if (estado.tab === 'hoy') return renderHoy(v, extra.fecha || fechaActiva(), extra.origen, extra.abrir);
   if (estado.tab === 'reto') return renderReto(v, true);
   if (estado.tab === 'agenda') return renderAgenda(v);
   if (estado.tab === 'archivo') return renderArchivo(v);
@@ -261,16 +262,16 @@ function celebrarRacha() {
 /* ---------- recorrido guiado sobre la app real ---------- */
 const PASOS_TOUR = [
   { sel: '.tabs', t: 'Cuatro secciones', x: 'Abajo te mueves entre Hoy, Reto, Agenda y Archivo.', antes: 'hoy' },
-  { sel: '.card-head', t: 'La tarjeta del día', x: 'Cada día se abre una tarjeta nueva. Arriba están la fecha, la fiesta y el color litúrgico; toca el color y te explica qué significa.' },
-  { sel: '.cita', t: 'La Palabra de hoy', x: 'Un versículo de la Biblia para llevar en el corazón todo el día.' },
-  { sel: '#voz, .audio-box', t: '¿Prefieres escuchar?', x: 'Toca aquí y la tarjeta se lee en voz alta.' },
-  { sel: '.diario', t: 'Tu respuesta', x: 'Escribe lo que piensas sobre la pregunta del día. Solo tú la ves: queda guardada en tu celular.' },
-  { sel: '#hecho', t: 'Lo hice', x: 'Cuando cumplas la acción del día, toca este botón. Así sumas un paso del reto.' },
-  { sel: 'section.lecturas', t: 'Lecturas de la misa', x: 'Aquí ves las citas de la misa del día y un botón para leerlas completas.' },
-  { sel: '.acciones', t: 'Comparte y guarda', x: 'Envía la tarjeta como imagen por WhatsApp o guárdala para volver a ella en el Archivo.' },
+  { sel: '.portada', t: 'La tarjeta del día', x: 'Cada día se abre una tarjeta nueva. Toca el botón dorado y la recorres en cinco pantallas, como un estado.' },
+  { sel: '.hz-barras', t: 'Avanza con toques', x: 'Toca a la derecha para seguir y a la izquierda para volver. Las barras de arriba te dicen cuánto falta.', antes: 'h0' },
+  { sel: '#hz-voz, #hz-play', t: '¿Prefieres escuchar?', x: 'Junto a la Palabra de hoy tienes este botón para oír la tarjeta en voz alta.', antes: 'h1' },
+  { sel: '#hz-diario', t: 'Tu respuesta', x: 'Escribe lo que piensas sobre la pregunta del día. Solo tú la ves: queda guardada en tu celular.', antes: 'h3' },
+  { sel: '#hz-hecho', t: 'Lo hice', x: 'Cuando cumplas la acción del día, toca este botón. Así sumas un paso del reto.', antes: 'h4' },
+  { sel: '#hz-lect', t: 'Lecturas de la misa', x: 'Este botón abre las lecturas completas del día.', antes: 'h4' },
+  { sel: '#ver-pagina', t: 'Toda la tarjeta en una página', x: 'Si prefieres leer de corrido, ábrela aquí. También puedes compartirla como imagen o guardarla.' },
   { sel: '#silencio', t: 'Un rato de silencio', x: 'Un temporizador para orar unos minutos sin distracciones.' },
   { sel: '#racha', t: 'Tu racha', x: 'Cuenta los días seguidos que entras. Al llegar a 3, 7 y 14 días hay sorpresa.' },
-  { sel: '.mi-camino', t: 'Tu camino de Navidad', x: 'Catorce días, catorce pasos. Aquí ves tu avance y tocas un día para volver a él.', antes: 'reto' },
+  { sel: '.mi-camino', t: 'Tu camino de Navidad', x: 'Catorce paradas hasta la Epifanía. Las doradas ya las hiciste; toca cualquiera para abrir su tarjeta.', antes: 'reto' },
   { sel: '#mas', t: 'Menú', x: 'Cambia el tamaño de la letra o el tema oscuro, ponte un recordatorio diario e invita a otros con el código QR.' },
 ];
 async function iniciarRecorrido() {
@@ -285,7 +286,16 @@ async function iniciarRecorrido() {
   document.body.appendChild(capa);
   const foco = $('.tour-foco', capa), globo = $('.tour-globo', capa);
   const preparar = async (paso) => {
-    if (paso.antes === 'hoy' || (!paso.antes && estado.tab !== 'hoy')) {
+    const h = /^h(\d)$/.exec(paso.antes || '');
+    if (!h) estado.historia?.cerrar(true);
+    if (h) {
+      if (estado.tab !== 'hoy' || !$('.portada', v)) {
+        document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === 'hoy'));
+        estado.tab = 'hoy'; clearInterval(estado.reloj); await renderHoy(v, fechaTour, 'tour');
+      }
+      const dd = await dia(fechaTour);
+      if (estado.historia) estado.historia.ir(+h[1]); else abrirHistoria(dd, fechaTour, null, +h[1]);
+    } else if (paso.antes === 'hoy' || (!paso.antes && (estado.tab !== 'hoy' || !$('.portada', v)))) {
       document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === 'hoy'));
       estado.tab = 'hoy'; clearInterval(estado.reloj); await renderHoy(v, fechaTour, 'tour');
     } else if (paso.antes === 'reto') {
@@ -323,6 +333,7 @@ async function iniciarRecorrido() {
   const terminar = (completo) => {
     removeEventListener('resize', ubicar); removeEventListener('scroll', ubicar);
     capa.remove(); guardado.escribir('uc_tour', true);
+    estado.historia?.cerrar(true);
     irA('hoy');
     if (completo) { toast('¡Listo! Ya sabes usar unicordis.'); celebrar(null); }
   };
@@ -507,7 +518,7 @@ function hojaMas() {
     <button class="btn ancho" id="mn-compartir" type="button">Compartir el enlace</button>
     <h3>Ayuda</h3>
     <button class="btn ancho" id="mn-como" type="button" style="margin-top:0">Repetir el recorrido guiado</button>
-    <p class="chica" style="margin-top:10px">Desliza la tarjeta hacia los lados para cambiar de día. En el reto, toca un círculo de «Mi camino» para volver a ese día.</p>
+    <p class="chica" style="margin-top:10px">Dentro de la tarjeta, toca a la derecha para avanzar y a la izquierda para volver. En la portada, desliza hacia los lados para cambiar de día. En el reto, toca una parada del camino para abrir su tarjeta.</p>
     <h3>Acerca de unicordis</h3>
     <p class="chica">Las citas bíblicas de las tarjetas son de la ${esc(fuente)}. El botón de lecturas abre las lecturas del día en la página en español de la Conferencia de Obispos Católicos de Estados Unidos, que siguen el mismo calendario que Colombia en estas fechas.</p>
     <p class="chica">Tus respuestas, tu racha y lo que marcas se guardan solo en este celular. Nadie más los ve. Si borras los datos del navegador, se pierden.</p>
@@ -560,7 +571,7 @@ function renderEspera(v, fecha, primera) {
   conectarInstalar(v);
 }
 
-async function renderHoy(v, fecha, origen = null) {
+async function renderHoy(v, fecha, origen = null, abrir = false) {
   const d = await dia(fecha);
   if (!d) {
     const primera = estado.indice[0]?.fecha;
@@ -590,7 +601,46 @@ async function renderHoy(v, fecha, origen = null) {
       ${d.lecturas.url ? `<a class="btn prim leer" href="${esc(d.lecturas.url)}" target="_blank" rel="noopener">Leer las lecturas de hoy</a>` : ''}
       ${d.lecturas.fuente ? `<div class="fuente">${esc(d.lecturas.fuente)}</div>` : ''}
     </section>` : '';
+  const navHtml = origen === 'tour' ? '' : origen ? `<button class="btn ancho" id="volver">← Volver ${origen === 'reto' ? 'al reto' : 'al archivo'}</button>` : `<div class="nav-dias">
+      ${ant ? `<button class="btn" data-ir="${ant.fecha}">← Día anterior</button>` : ''}
+      ${sig ? `<button class="btn" data-ir="${sig.fecha}">Día siguiente →</button>` : ''}</div>`;
+  const enPagina = origen !== 'tour' && guardado.leer('uc_vista', 'historia') === 'pagina';
+  if (!enPagina) {
+    const visto = leidas().has(fecha);
+    v.innerHTML = `${origen ? '' : cabeceraSaludo()}
+    <article class="portada">
+      <div class="po-fecha">${esc(mayus(fechaLarga(fecha)))}</div>
+      ${d.celebracion ? `<div class="po-celebra">${esc(d.celebracion)}</div>` : ''}
+      <h1 class="po-titulo">${esc(d.titulo)}</h1>
+      <div class="po-meta">${tema ? `<span class="po-tema"><i style="background:${tema.c}"></i>${esc(tema.n)}</span>` : ''}${hecho ? '<span class="po-ok">✓ Hecha</span>' : ''}
+        ${d.estado !== 'aprobado' ? '<span class="po-ok">Borrador</span>' : ''}</div>
+      <div class="po-barras" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <button class="po-empezar" type="button" id="empezar">${visto ? 'Ver de nuevo' : 'Empezar'}<small>5 pantallas · unos 2 minutos</small></button>
+    </article>
+    <div class="po-opciones">
+      <button class="btn" type="button" id="ver-pagina">Ver todo en una página</button>
+      ${COLORES[d.color] ? `<button class="btn" type="button" id="color">Color ${esc(COLORES[d.color].nombre.toLowerCase())} ⓘ</button>` : ''}
+    </div>
+    <button class="silencio-btn" type="button" id="silencio">⏱ Un rato de silencio con Dios</button>
+    ${navHtml}
+    ${bloqueInstalar()}`;
+    const abrirAqui = () => abrirHistoria(d, fecha, () => { if (origen !== 'tour' && estado.tab === 'hoy' && v.isConnected) renderHoy(v, fecha, origen); });
+    $('#empezar').onclick = abrirAqui;
+    $('#ver-pagina').onclick = () => { guardado.escribir('uc_vista', 'pagina'); window.scrollTo({ top: 0 }); animar(v); renderHoy(v, fecha, origen); };
+    $('#color')?.addEventListener('click', () => hojaColor(d.color));
+    $('#silencio')?.addEventListener('click', hojaSilencio);
+    $('#volver')?.addEventListener('click', () => irA(origen));
+    v.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => { window.scrollTo({ top: 0 }); animar(v); renderHoy(v, b.dataset.ir); }));
+    v.querySelector('[data-ir-reto]')?.addEventListener('click', () => irA('reto'));
+    conectarDeslizar(v, ant, sig, origen);
+    conectarProxima(v, fecha, sig || (i >= 0 ? estado.indice[i + 1] : null));
+    conectarInstalar(v);
+    if (fecha <= fechaActiva()) marcarLeida(fecha);
+    if (abrir) abrirAqui();
+    return;
+  }
   v.innerHTML = `${origen ? '' : cabeceraSaludo()}
+    <button class="btn ancho ver-historia" type="button" id="ver-historia">▶ Ver como historia</button>
     <article class="card">
       <div class="card-head">
         <div class="fecha">${esc(mayus(fechaLarga(fecha)))}</div>
@@ -620,10 +670,9 @@ async function renderHoy(v, fecha, origen = null) {
       </div>
     </article>
     <button class="silencio-btn" type="button" id="silencio">⏱ Un rato de silencio con Dios</button>
-    ${origen === 'tour' ? '' : origen ? `<button class="btn ancho" id="volver">← Volver ${origen === 'reto' ? 'al reto' : 'al archivo'}</button>` : `<div class="nav-dias">
-      ${ant ? `<button class="btn" data-ir="${ant.fecha}">← Día anterior</button>` : ''}
-      ${sig ? `<button class="btn" data-ir="${sig.fecha}">Día siguiente →</button>` : ''}</div>`}
+    ${navHtml}
     ${bloqueInstalar()}`;
+  $('#ver-historia').onclick = () => { guardado.escribir('uc_vista', 'historia'); window.scrollTo({ top: 0 }); animar(v); renderHoy(v, fecha, origen, true); };
   $('#fav').onclick = (e) => {
     const on = alternarFav(fecha);
     e.currentTarget.classList.toggle('on', on);
@@ -669,9 +718,141 @@ async function renderHoy(v, fecha, origen = null) {
   if (fecha <= fechaActiva()) marcarLeida(fecha);
 }
 
+/* ---------- la tarjeta como historia: cinco pantallas a toque ---------- */
+const HZ_NOMBRES = ['Portada', 'La Palabra', 'Para pensar', 'Tu respuesta', 'Para hoy'];
+function abrirHistoria(d, fecha, alCerrar, inicio = 0) {
+  estado.historia?.cerrar(true);
+  callar();
+  const paso = pasoDe(fecha);
+  const tema = TEMAS[d.tema];
+  const biblia = estado.config?.biblia ? ' · ' + esc(estado.config.biblia.split(',')[0]) : '';
+  const capa = document.createElement('div');
+  capa.className = 'historia';
+  capa.setAttribute('role', 'dialog'); capa.setAttribute('aria-modal', 'true'); capa.setAttribute('aria-label', 'Tarjeta: ' + d.titulo);
+  capa.innerHTML = `<div class="hz-barras" aria-hidden="true">${HZ_NOMBRES.map(() => '<i></i>').join('')}</div>
+    <div class="hz-top"><span class="hz-nom"></span><button type="button" class="hz-x" aria-label="Cerrar la tarjeta">✕</button></div>
+    <div class="hz-capa"></div>
+    <div class="hz-pie"><button type="button" class="hz-ant">‹ Atrás</button><span class="hz-n" aria-live="polite"></span><button type="button" class="hz-sig">Siguiente ›</button></div>`;
+  document.body.appendChild(capa);
+  document.body.classList.add('con-historia');
+  const zona = $('.hz-capa', capa);
+  let k = Math.max(0, Math.min(4, inicio));
+  const pantallas = [
+    () => `<div class="hz-centro"><p class="hz-eti">${esc(mayus(fechaLarga(fecha)))}</p>
+      <h2 class="hz-titulo">${esc(d.titulo)}</h2>
+      ${d.celebracion ? `<p class="hz-sub">${esc(d.celebracion)}</p>` : ''}
+      ${tema ? `<p class="hz-tema"><i style="background:${tema.c}"></i>${esc(tema.n)}</p>` : ''}
+      <p class="hz-pista">Toca a la derecha para seguir →</p></div>`,
+    () => `<div class="hz-centro"><p class="hz-eti">La Palabra</p>
+      <blockquote class="hz-cita">«${esc(d.cita?.texto)}»</blockquote>
+      <p class="hz-ref">${esc(d.cita?.ref)}${biblia}</p>
+      ${d.audio ? '<button type="button" class="hz-boton" id="hz-play">▶ Escuchar la reflexión</button>' : VOZ_OK ? '<button type="button" class="hz-boton" id="hz-voz">🔊 Escuchar la tarjeta</button>' : ''}</div>`,
+    () => `<div class="hz-centro"><p class="hz-eti">Para pensar</p>
+      <p class="hz-texto">${esc(d.reflexion)}</p>
+      ${d.catecismo ? `<button type="button" class="hz-enlace" id="hz-cec">Para profundizar: ${esc(d.catecismo)}</button>` : ''}</div>`,
+    () => {
+      const resp = diario()[fecha] || '';
+      return `<div class="hz-centro"><p class="hz-eti">Tu respuesta</p>
+      <label class="hz-preg" for="hz-diario">${esc(d.pregunta)}</label>
+      <textarea id="hz-diario" rows="4" placeholder="Escribe aquí. Solo tú lo ves.">${esc(resp)}</textarea>
+      <p class="hz-nota" id="hz-nota">${resp ? 'Guardado en tu celular ✓' : 'Se guarda solo en este celular.'}</p></div>`;
+    },
+    () => {
+      const hecho = estaHecho(fecha); const esFav = favs().has(fecha);
+      const refs = (d.lecturas?.items || []).map((x) => esc(x.ref)).join(' · ');
+      return `<div class="hz-centro"><p class="hz-eti">Para hoy</p>
+      <p class="hz-accion">${esc(d.accion)}</p>
+      <button type="button" class="hz-hecho ${hecho ? 'on' : ''}" id="hz-hecho">${hecho ? '✓ ¡Lo hice!' : 'Lo hice'}<small>${paso ? `Marca el paso ${paso.n} del reto` : 'Marca la acción de hoy'}</small></button>
+      ${d.lecturas?.url ? `<a class="hz-boton" id="hz-lect" href="${esc(d.lecturas.url)}" target="_blank" rel="noopener">Leer las lecturas de hoy</a>${refs ? `<p class="hz-refs">${refs}</p>` : ''}` : ''}
+      <div class="hz-fila"><button type="button" class="hz-boton" id="hz-comp">Compartir</button><button type="button" class="hz-boton" id="hz-fav">${esFav ? '♥ Guardada' : '♡ Guardar'}</button></div></div>`;
+    },
+  ];
+  const conectar = () => {
+    const voz = $('#hz-voz', capa); if (voz) conectarVoz(d, voz);
+    $('#hz-play', capa)?.addEventListener('click', async (e) => {
+      const a = $('#audio'); const src = new URL(d.audio, location.href).href;
+      if (a.src !== src) a.src = src;
+      if (a.paused) { try { await a.play(); } catch { toast('No se pudo reproducir el audio'); } } else a.pause();
+      e.currentTarget.textContent = a.paused ? '▶ Escuchar la reflexión' : '❚❚ Pausar';
+    });
+    $('#hz-cec', capa)?.addEventListener('click', () => hojaCatecismo(d.catecismo));
+    const ta = $('#hz-diario', capa);
+    if (ta) {
+      let t;
+      ta.oninput = () => {
+        clearTimeout(t);
+        t = setTimeout(() => {
+          const dd = diario(); const val = ta.value.trim();
+          if (val) dd[fecha] = ta.value; else delete dd[fecha];
+          guardado.escribir('uc_diario', dd);
+          $('#hz-nota', capa).textContent = val ? 'Guardado en tu celular ✓' : 'Se guarda solo en este celular.';
+        }, 400);
+      };
+    }
+    $('#hz-hecho', capa)?.addEventListener('click', (e) => {
+      const btn = e.currentTarget; const si = !estaHecho(fecha);
+      marcarHecho(fecha, si);
+      btn.classList.toggle('on', si);
+      btn.firstChild.textContent = si ? '✓ ¡Lo hice!' : 'Lo hice';
+      if (si) {
+        const a = avanceReto(); const completo = a && a.n === a.total;
+        celebrar(btn, completo);
+        toast(completo ? '¡Completaste el reto! Dios te bendiga.' : paso && a ? `¡Paso ${paso.n} hecho! Llevas ${a.n} de ${a.total}.` : '¡Bien hecho!');
+      }
+    });
+    $('#hz-comp', capa)?.addEventListener('click', () => compartir(d, fecha));
+    $('#hz-fav', capa)?.addEventListener('click', (e) => {
+      const on = alternarFav(fecha);
+      e.currentTarget.textContent = on ? '♥ Guardada' : '♡ Guardar';
+      toast(on ? 'Tarjeta guardada en el archivo' : 'Quitada de guardadas');
+    });
+  };
+  const pintar = () => {
+    capa.dataset.k = k;
+    capa.querySelectorAll('.hz-barras i').forEach((b, j) => b.classList.toggle('on', j <= k));
+    $('.hz-nom', capa).textContent = 'unicordis · ' + HZ_NOMBRES[k];
+    $('.hz-n', capa).textContent = `${k + 1} de 5`;
+    $('.hz-ant', capa).disabled = k === 0;
+    $('.hz-sig', capa).textContent = k === 4 ? 'Terminar ✓' : 'Siguiente ›';
+    zona.innerHTML = pantallas[k]();
+    zona.scrollTop = 0;
+    zona.classList.remove('entra'); void zona.offsetWidth; zona.classList.add('entra');
+    conectar();
+  };
+  const ir = (n) => { if (n < 0) return; if (n > 4) { cerrar(); if (n === 5) toast('Tarjeta terminada. ¡Hasta mañana!'); return; } k = n; pintar(); };
+  const tecla = (e) => {
+    if (e.target.closest && e.target.closest('textarea, input')) return;
+    if (e.key === 'ArrowRight') ir(k + 1);
+    else if (e.key === 'ArrowLeft') ir(k - 1);
+    else if (e.key === 'Escape' && $('#hoja').hidden) cerrar();
+  };
+  function cerrar(silencio = false) {
+    if (!capa.isConnected) return;
+    capa.remove(); document.body.classList.remove('con-historia');
+    document.removeEventListener('keydown', tecla);
+    callar();
+    if (estado.historia === control) estado.historia = null;
+    if (!silencio && alCerrar) alCerrar();
+  }
+  zona.addEventListener('click', (e) => {
+    if (e.target.closest('button, a, textarea, input, label, select')) return;
+    if (String(window.getSelection?.() || '')) return;
+    if (e.clientX < innerWidth * 0.3) ir(k - 1); else ir(k + 1);
+  });
+  $('.hz-ant', capa).onclick = () => ir(k - 1);
+  $('.hz-sig', capa).onclick = () => ir(k + 1);
+  $('.hz-x', capa).onclick = () => cerrar();
+  document.addEventListener('keydown', tecla);
+  const control = { ir, cerrar, capa, get k() { return k; } };
+  estado.historia = control;
+  pintar();
+  $('.hz-sig', capa).focus({ preventScroll: true });
+  return control;
+}
+
 /* Deslizar a los lados en la tarjeta para pasar de día. */
 function conectarDeslizar(v, ant, sig, origen) {
-  const card = $('.card', v); if (!card || origen) return;
+  const card = $('.card, .portada', v); if (!card || origen) return;
   let x0 = null, y0 = null;
   card.addEventListener('touchstart', (e) => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; }, { passive: true });
   card.addEventListener('touchend', (e) => {
@@ -708,8 +889,8 @@ function bloqueVoz(d) {
   if (d.audio || !VOZ_OK) return '';
   return `<button class="voz-btn" type="button" id="voz" aria-label="Escuchar la tarjeta"><span class="ico">🔊</span><span><b>Escuchar la tarjeta</b><small>Con la voz de tu celular</small></span></button>`;
 }
-function conectarVoz(d) {
-  const b = $('#voz'); if (!b) return;
+function conectarVoz(d, b = $('#voz')) {
+  if (!b) return;
   b.onclick = () => {
     if (speechSynthesis.speaking) { callar(); b.classList.remove('on'); return; }
     const punto = (t) => { t = String(t || '').trim(); return !t ? '' : /[.?!…]$/.test(t) ? t : t + '.'; };
@@ -830,7 +1011,7 @@ async function compartir(d, fecha) {
 }
 
 /* ---------- RETO ---------- */
-async function renderReto(v, irAHoy = false) {
+async function renderReto(v, irAHoy = false, listaAbierta = false) {
   if (!estado.reto) { try { estado.reto = await json('contenido/reto.json'); } catch { estado.reto = null; } }
   const r = estado.reto;
   if (!r) { v.innerHTML = '<div class="vacio">El reto todavía no está publicado.</div>'; return; }
@@ -848,9 +1029,10 @@ async function renderReto(v, irAHoy = false) {
       <div><h2>${esc(r.titulo)}</h2><p>${esc(r.subtitulo || '')}</p></div>
     </div>
     ${r.estado !== 'aprobado' ? '<span class="borrador">Borrador · pendiente de aprobación</span>' : ''}
-    ${calendarioReto(r, hechos, hoy)}
+    ${caminoReto(r, hechos, hoy)}
     ${n === total ? `<div class="logro"><b>¡Completaste el reto!</b>Hiciste los ${total} pasos. Que esta Navidad te deje un solo corazón con tu grupo.
       <button class="btn prim ancho" type="button" id="logro">Compartir mi logro</button></div>` : ''}
+    <details class="lista-pasos" ${listaAbierta ? 'open' : ''}><summary>Ver los ${total} pasos en lista</summary>
     ${r.pasos.map((p) => {
       const bloqueado = p.fecha > hoy && !estado.config?.modoDemo;
       const ok = !!hechos[p.n];
@@ -861,35 +1043,47 @@ async function renderReto(v, irAHoy = false) {
         <div class="a">${esc(p.accion)}</div>
         ${publicada(p.fecha) ? `<button class="ver" type="button" data-ver="${p.fecha}">Ver la tarjeta de este día →</button>` : ''}</div></div>`;
     }).join('')}
-    <p class="sub" style="text-align:center;margin-top:6px">${bloqueadoTexto(r, hoy)}</p>`;
+    <p class="sub" style="text-align:center;margin-top:6px">${bloqueadoTexto(r, hoy)}</p></details>`;
   v.querySelectorAll('input[data-n]').forEach((cb) => {
     cb.onchange = () => {
       const h = retoHechos();
       h[cb.dataset.n] = cb.checked; guardado.escribir('uc_reto_' + r.id, h);
       const nuevo = r.pasos.filter((p) => h[p.n]).length;
       if (cb.checked) { celebrar(cb, nuevo === total); toast(nuevo === total ? '¡Completaste el reto! Dios te bendiga.' : `¡Paso hecho! Llevas ${nuevo} de ${total}.`); }
-      renderReto(v);
+      renderReto(v, false, true);
     };
   });
-  v.querySelectorAll('[data-ver]').forEach((b) => { b.onclick = () => irA('hoy', { fecha: b.dataset.ver, origen: 'reto' }); });
+  v.querySelectorAll('[data-parada]').forEach((b) => {
+    b.onclick = () => {
+      if (b.hasAttribute('data-cerrada')) { toast(`Esta parada se abre el ${fechaLarga(b.dataset.parada)}.`); return; }
+      irA('hoy', { fecha: b.dataset.parada, origen: 'reto', abrir: true });
+    };
+  });
+  v.querySelectorAll('[data-ver]').forEach((b) => { b.onclick = () => irA('hoy', { fecha: b.dataset.ver, origen: 'reto', abrir: true }); });
   $('#logro', v)?.addEventListener('click', async () => {
     const texto = `¡Terminé el ${r.titulo} en unicordis! ${urlApp()}`;
     if (navigator.share) { try { await navigator.share({ text: texto }); } catch { /* cancelado */ } }
     else { try { await navigator.clipboard.writeText(texto); toast('Texto copiado'); } catch { toast(texto); } }
   });
-  if (irAHoy) { const el = v.querySelector('.paso.hoy'); if (el && el.id !== 'paso-1') el.scrollIntoView({ block: 'start' }); }
+  if (irAHoy) { const el = v.querySelector('.parada.es-hoy'); if (el && !el.matches(':first-child')) el.scrollIntoView({ block: 'center' }); }
 }
-function calendarioReto(r, hechos, hoy) {
+function caminoReto(r, hechos, hoy) {
   const l = leidas(); const dr = diario();
-  const celdas = r.pasos.map((p) => {
-    const d = new Intl.DateTimeFormat('es-CO', { timeZone: 'UTC', day: 'numeric' }).format(aFecha(p.fecha));
-    const cls = [hechos[p.n] ? 'hecho' : l.has(p.fecha) ? 'leida' : '', p.fecha === hoy ? 'hoy' : '', p.fecha > hoy && !estado.config?.modoDemo ? 'futuro' : ''].join(' ');
-    const ok = publicada(p.fecha);
-    return `<button type="button" class="dia ${cls}" ${ok ? `data-ver="${p.fecha}"` : 'disabled'} aria-label="Paso ${p.n}, ${esc(fechaLarga(p.fecha))}${hechos[p.n] ? ', hecho' : ''}">
-      <b>${d}</b>${dr[p.fecha] ? '<i>✎</i>' : ''}</button>`;
+  const ZIG = ['z0', 'z1', 'z2', 'z1'];
+  const NOMBRE = { hecho: 'hecha', hoy: 'hoy', leida: 'leída', pendiente: 'sin hacer', futuro: 'todavía no se abre' };
+  const paradas = r.pasos.map((p, k) => {
+    const futuro = p.fecha > hoy && !estado.config?.modoDemo;
+    const est = hechos[p.n] ? 'hecho' : p.fecha === hoy ? 'hoy' : futuro ? 'futuro' : l.has(p.fecha) ? 'leida' : 'pendiente';
+    const abierta = publicada(p.fecha) && !futuro;
+    return `<li class="parada ${ZIG[k % 4]} ${est}${p.fecha === hoy ? ' es-hoy' : ''}">
+      <button type="button" class="pa-circ" data-parada="${p.fecha}" ${abierta ? '' : 'data-cerrada'} aria-label="Paso ${p.n}, ${esc(fechaLarga(p.fecha))}, ${NOMBRE[est]}">${hechos[p.n] ? '✓' : p.n}</button>
+      <div class="pa-txt"><span class="pa-f">${esc(fechaCorta(p.fecha))}${p.fecha === hoy ? ' · Hoy' : ''}</span><span class="pa-t">${esc(p.titulo)}</span>${dr[p.fecha] ? '<span class="pa-r">✎ Respondida</span>' : ''}</div></li>`;
   }).join('');
-  return `<div class="mi-camino"><div class="mc-tit">Mi camino de Navidad</div><div class="mc-grid">${celdas}</div>
-    <div class="mc-ley"><span><i class="hecho"></i>Hecho</span><span><i class="leida"></i>Leída</span><span><i class="hoy"></i>Hoy</span></div></div>`;
+  const fin = finReto();
+  return `<div class="mi-camino"><div class="mc-tit">Mi camino de Navidad</div>
+    <ol class="sendero">${paradas}</ol>
+    ${fin ? `<div class="pa-meta">★ Meta: ${esc(fechaLarga(fin))}</div>` : ''}
+    <div class="mc-ley"><span><i class="hecho"></i>Hecha</span><span><i class="hoy"></i>Hoy</span><span><i class="leida"></i>Leída</span><span><i class="futuro"></i>Próxima</span></div></div>`;
 }
 function bloqueadoTexto(r, hoy) {
   const prox = r.pasos.find((p) => p.fecha > hoy);
