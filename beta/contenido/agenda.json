@@ -1,8 +1,0 @@
-{
-  "ejemplo": true,
-  "eventos": [
-    { "fecha": "2026-12-24", "hora": "9:00 p. m.", "actividad": "Misa de Nochebuena", "lugar": "Parroquia", "llevar": "" },
-    { "fecha": "2026-12-27", "hora": "4:00 p. m.", "actividad": "Encuentro del grupo: la Sagrada Familia", "lugar": "Salón parroquial", "llevar": "Algo para compartir" },
-    { "fecha": "2027-01-03", "hora": "11:00 a. m.", "actividad": "Misa de Epifanía y cierre del reto", "lugar": "Parroquia", "llevar": "" }
-  ]
-}
