@@ -68,6 +68,26 @@ function registrarVisita() {
   v.add(hoy); guardado.escribir('uc_visitas', [...v].sort().slice(-400));
   return true;
 }
+/* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
+const APP_VERSION = '13';
+const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
+function enlaceReporte(tipo, extra = '') {
+  const base = estado.config?.reportes; if (!base) return '';
+  let u; try { u = new URL(base); } catch { return ''; }
+  const datos = [new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', 'app v' + APP_VERSION, extra,
+    'pantalla ' + screen.width + 'x' + screen.height, instalada() ? 'instalada' : 'en navegador', navigator.userAgent].filter(Boolean).join(' · ');
+  for (const [k, val] of [...u.searchParams]) {
+    if (val === TIPOS_REPORTE[0]) u.searchParams.set(k, TIPOS_REPORTE[tipo]);
+    else if (val === 'DATOS') u.searchParams.set(k, datos);
+  }
+  return u.toString();
+}
+function abrirReporte(tipo, extra) {
+  const url = enlaceReporte(tipo, extra); if (!url) return;
+  contar(['reporte-error', 'reporte-tarjeta', 'reporte-idea'][tipo]);
+  window.open(url, '_blank', 'noopener');
+}
+
 /* Contador de uso anónimo (GoatCounter): sin cookies ni datos personales. Solo si config.json trae "contador". */
 function contar(ruta, evento = true) {
   const base = estado.config?.contador;
@@ -534,6 +554,9 @@ function hojaMas() {
     <img class="qr" src="icons/qr.svg" alt="Código QR con el enlace de unicordis">
     <p class="chica" style="text-align:center">Que lo escaneen con la cámara del celular.</p>
     <button class="btn ancho" id="mn-compartir" type="button">Compartir el enlace</button>
+    ${estado.config?.reportes ? `<h3>¿Algo falla o tienes una idea?</h3>
+    <p class="chica">Cuéntanos con confianza: así la app mejora para todos. No hace falta tu nombre.</p>
+    <div class="fila"><button class="btn" id="mn-error" type="button">Reportar un error</button><button class="btn" id="mn-idea" type="button">Dar una sugerencia</button></div>` : ''}
     <h3>Ayuda</h3>
     <button class="btn ancho" id="mn-como" type="button" style="margin-top:0">Repetir el recorrido guiado</button>
     <p class="chica" style="margin-top:10px">Dentro de la tarjeta, toca a la derecha para avanzar y a la izquierda para volver. En la portada, desliza hacia los lados para cambiar de día. En el reto, toca una parada del camino para abrir su tarjeta.</p>
@@ -555,6 +578,8 @@ function hojaMas() {
   }; });
   conectarRecordatorio(h);
   $('#mn-compartir', h).onclick = compartirApp;
+  $('#mn-error', h)?.addEventListener('click', () => abrirReporte(0, 'desde el menú Más'));
+  $('#mn-idea', h)?.addEventListener('click', () => abrirReporte(2, 'desde el menú Más'));
   $('#mn-progreso', h).onclick = () => { estado.sinRender = true; abrirHoja.cerrar(); hojaProgreso(); };
   $('#mn-como', h).onclick = () => { estado.sinRender = true; abrirHoja.cerrar(); iniciarRecorrido(); };
 }
@@ -687,6 +712,7 @@ async function renderHoy(v, fecha, origen = null, abrir = false) {
         <button class="btn prim" id="compartir">Compartir</button>
         <button class="btn ${esFav ? 'on' : ''}" id="fav">${esFav ? '♥ Guardada' : '♡ Guardar'}</button>
       </div>
+      ${estado.config?.reportes ? '<button type="button" class="rep-tarjeta" id="rep-tarjeta">¿Ves un error en esta tarjeta? Avísanos</button>' : ''}
     </article>
     <button class="silencio-btn" type="button" id="silencio">⏱ Un rato de silencio con Dios</button>
     ${navHtml}
@@ -726,6 +752,7 @@ async function renderHoy(v, fecha, origen = null, abrir = false) {
   $('#silencio')?.addEventListener('click', hojaSilencio);
   $('#cec')?.addEventListener('click', () => hojaCatecismo(d.catecismo));
   $('#compartir').onclick = () => compartir(d, fecha);
+  $('#rep-tarjeta')?.addEventListener('click', () => abrirReporte(1, 'tarjeta ' + fecha));
   $('#volver')?.addEventListener('click', () => irA(origen));
   v.querySelectorAll('[data-ir]').forEach((b) => b.addEventListener('click', () => { window.scrollTo({ top: 0 }); animar(v); renderHoy(v, b.dataset.ir); }));
   v.querySelector('[data-ir-reto]')?.addEventListener('click', () => irA('reto'));
@@ -784,7 +811,8 @@ function abrirHistoria(d, fecha, alCerrar, inicio = 0) {
       <p class="hz-accion">${esc(d.accion)}</p>
       <button type="button" class="hz-hecho ${hecho ? 'on' : ''}" id="hz-hecho">${hecho ? '✓ ¡Lo hice!' : 'Lo hice'}<small>${paso ? `Marca el paso ${paso.n} del reto` : 'Marca la acción de hoy'}</small></button>
       ${d.lecturas?.url ? `<a class="hz-boton" id="hz-lect" href="${esc(d.lecturas.url)}" target="_blank" rel="noopener">Leer las lecturas de hoy</a>${refs ? `<p class="hz-refs">${refs}</p>` : ''}` : ''}
-      <div class="hz-fila"><button type="button" class="hz-boton" id="hz-comp">Compartir</button><button type="button" class="hz-boton" id="hz-fav">${esFav ? '♥ Guardada' : '♡ Guardar'}</button></div></div>`;
+      <div class="hz-fila"><button type="button" class="hz-boton" id="hz-comp">Compartir</button><button type="button" class="hz-boton" id="hz-fav">${esFav ? '♥ Guardada' : '♡ Guardar'}</button></div>
+      ${estado.config?.reportes ? '<button type="button" class="rep-tarjeta hz-rep" id="hz-rep">¿Ves un error en esta tarjeta? Avísanos</button>' : ''}</div>`;
     },
   ];
   const conectar = () => {
@@ -821,6 +849,7 @@ function abrirHistoria(d, fecha, alCerrar, inicio = 0) {
       }
     });
     $('#hz-comp', capa)?.addEventListener('click', () => compartir(d, fecha));
+    $('#hz-rep', capa)?.addEventListener('click', () => abrirReporte(1, 'tarjeta ' + fecha));
     $('#hz-fav', capa)?.addEventListener('click', (e) => {
       const on = alternarFav(fecha);
       e.currentTarget.textContent = on ? '♥ Guardada' : '♡ Guardar';
