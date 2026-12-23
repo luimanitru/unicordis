@@ -1,0 +1,36 @@
+{
+ "fecha": "2026-12-29",
+ "tiempo": "Octava de Navidad",
+ "color": "blanco",
+ "celebracion": "Quinto día de la Octava de Navidad",
+ "tema": "biblia",
+ "titulo": "Mis ojos han visto",
+ "cita": {
+  "texto": "Han visto mis ojos tu salvación.",
+  "ref": "Lc 2,30"
+ },
+ "reflexion": "Simeón esperó toda una vida y reconoció a Dios en un bebé que nadie más miraba. Los mayores tienen ojos entrenados por los años para ver a Dios en lo pequeño. Escucharlos es un regalo que muchas veces dejamos pasar.",
+ "pregunta": "¿Qué persona mayor te ha enseñado algo de Dios?",
+ "accion": "Llama o visita hoy a un abuelo o a una persona mayor y escúchala sin afán.",
+ "catecismo": "Catecismo, 529",
+ "lecturas": {
+  "fuente": "Lecturas en la página en español de la Conferencia de Obispos Católicos de Estados Unidos.",
+  "url": "https://bible.usccb.org/es/bible/lecturas/122926.cfm",
+  "items": [
+   {
+    "tipo": "Primera lectura",
+    "ref": "1 Jn 2,3-11"
+   },
+   {
+    "tipo": "Salmo",
+    "ref": "Sal 96(95)"
+   },
+   {
+    "tipo": "Evangelio",
+    "ref": "Lc 2,22-35"
+   }
+  ]
+ },
+ "audio": "",
+ "estado": "aprobado"
+}
