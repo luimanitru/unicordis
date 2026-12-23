@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>unicordis</title>
+  <meta name="description" content="Formación diaria para grupos de jóvenes: la tarjeta del día, el reto y la agenda del grupo.">
+  <meta name="theme-color" content="#1C2B45">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="icons/logo.svg" alt="unicordis" class="logo">
+      <span class="grupo" id="grupo"></span>
+    </div>
+    <button class="racha" id="racha" type="button" aria-label="Racha de días">
+      <span class="racha-ico" aria-hidden="true">♥</span><span id="racha-n">0</span>
+    </button>
+  </header>
+
+  <div class="demo-bar" id="demo-bar" hidden>
+    <label>Vista previa del día
+      <input type="date" id="demo-fecha">
+    </label>
+    <button type="button" id="demo-hoy">Hoy</button>
+  </div>
+
+  <main id="vista" tabindex="-1"></main>
+
+  <nav class="tabs" aria-label="Secciones">
+    <button type="button" data-tab="hoy" class="on"><span class="ti">☀</span>Hoy</button>
+    <button type="button" data-tab="reto"><span class="ti">★</span>Reto</button>
+    <button type="button" data-tab="agenda"><span class="ti">▦</span>Agenda</button>
+    <button type="button" data-tab="archivo"><span class="ti">☰</span>Archivo</button>
+  </nav>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <audio id="audio" preload="none"></audio>
+  <script src="app.js"></script>
+</body>
+</html>

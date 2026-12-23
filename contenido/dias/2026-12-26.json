@@ -1,0 +1,36 @@
+{
+ "fecha": "2026-12-26",
+ "tiempo": "Octava de Navidad",
+ "color": "rojo",
+ "celebracion": "San Esteban, primer mártir",
+ "tema": "moral",
+ "titulo": "Perdonar como Esteban",
+ "cita": {
+  "texto": "Señor, no les tengas en cuenta este pecado.",
+  "ref": "Hch 7,60"
+ },
+ "reflexion": "Un día después de Navidad, la Iglesia celebra a Esteban, que murió perdonando a quienes lo apedreaban. En él se ve el fruto del Niño de Belén: un corazón capaz de perdonar. Quien perdona reconoce que lo ocurrido estuvo mal y, aun así, le quita a la herida el poder de decidir cómo vive.",
+ "pregunta": "¿A quién te cuesta perdonar en este momento?",
+ "accion": "Reza hoy por esa persona por su nombre, aunque todavía no puedas hablarle.",
+ "catecismo": "Catecismo, 2842-2845",
+ "lecturas": {
+  "fuente": "Lecturas en la página en español de la Conferencia de Obispos Católicos de Estados Unidos.",
+  "url": "https://bible.usccb.org/es/bible/lecturas/122626.cfm",
+  "items": [
+   {
+    "tipo": "Primera lectura",
+    "ref": "Hch 6,8-10; 7,54-60"
+   },
+   {
+    "tipo": "Salmo",
+    "ref": "Sal 31(30)"
+   },
+   {
+    "tipo": "Evangelio",
+    "ref": "Mt 10,17-22"
+   }
+  ]
+ },
+ "audio": "",
+ "estado": "aprobado"
+}
