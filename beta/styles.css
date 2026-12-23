@@ -381,7 +381,7 @@ p.sub { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
 .tour-bloqueo { position: absolute; inset: 0; }
 .tour-foco {
   position: fixed; border-radius: 16px; pointer-events: none;
-  box-shadow: 0 0 0 9999px rgba(10, 15, 25, .62), 0 0 0 3px var(--gold);
+  box-shadow: 0 0 0 9999px rgba(10, 15, 25, .72), 0 0 0 3px var(--gold);
   transition: all .3s ease;
 }
 .tour-globo {
@@ -397,3 +397,5 @@ p.sub { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
 .tour-bt .btn { flex: 0 0 auto; padding: 9px 16px; }
 .tour-saltar { border: 0; background: none; color: var(--muted); font-size: 14px; padding: 8px 4px; }
 @media (prefers-reduced-motion: reduce) { .tour-foco, .tour-globo { transition: none; animation: none; } }
+.tour-globo { visibility: hidden; }
+.pg-codigo { width: 100%; min-height: 70px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--bg); font-size: 13px; word-break: break-all; }

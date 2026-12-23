@@ -301,6 +301,7 @@ async function iniciarRecorrido() {
     const gh = globo.offsetHeight, vh = innerHeight;
     const abajo = r.bottom + m + 14 + gh < vh;
     globo.style.top = (abajo ? r.bottom + m + 14 : Math.max(12, r.top - m - 14 - gh)) + 'px';
+    globo.style.visibility = 'visible';
   };
   const mostrar = async () => {
     // salta los pasos cuyo elemento no existe (por ejemplo, sin voz en el celular)
@@ -316,6 +317,7 @@ async function iniciarRecorrido() {
     $('h3', globo).textContent = paso.t; $('p', globo).textContent = paso.x;
     $('.tour-atras', globo).hidden = i === 0;
     $('.tour-sig', globo).textContent = i === PASOS_TOUR.length - 1 ? '¡Listo!' : 'Siguiente';
+    globo.style.visibility = 'hidden';
     setTimeout(ubicar, 320);
   };
   const terminar = (completo) => {
@@ -365,6 +367,68 @@ function hojaSilencio() {
       }
     }, 250);
   };
+}
+/* ---------- respaldo del progreso (formato listo para migrar a cuentas) ---------- */
+const CLAVES_PROGRESO = ['uc_nombre', 'uc_visitas', 'uc_favs', 'uc_diario', 'uc_hechos', 'uc_leidas', 'uc_hitos', 'uc_tema', 'uc_letra', 'uc_hora'];
+function idDispositivo() {
+  let id = guardado.leer('uc_id', '');
+  if (!id) { id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2)); guardado.escribir('uc_id', id); }
+  return id;
+}
+function armarRespaldo() {
+  const datos = {};
+  CLAVES_PROGRESO.forEach((k) => { const v = guardado.leer(k, null); if (v !== null) datos[k] = v; });
+  Object.keys(localStorage).filter((k) => k.startsWith('uc_reto_')).forEach((k) => { datos[k] = guardado.leer(k, {}); });
+  return { app: 'unicordis', formato: 1, grupo: estado.config?.grupo || '', dispositivo: idDispositivo(), creado: new Date().toISOString(), datos };
+}
+const aCodigo = (obj) => btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
+const deCodigo = (txt) => JSON.parse(decodeURIComponent(escape(atob(txt.trim().replace(/\s+/g, '')))));
+function unirListas(a, b) { return [...new Set([...(a || []), ...(b || [])])].sort(); }
+function restaurarRespaldo(r) {
+  if (!r || r.app !== 'unicordis' || !r.datos) throw new Error('formato');
+  const d = r.datos;
+  ['uc_visitas', 'uc_favs', 'uc_leidas', 'uc_hitos'].forEach((k) => { if (d[k]) guardado.escribir(k, unirListas(guardado.leer(k, []), d[k])); });
+  ['uc_hechos'].concat(Object.keys(d).filter((k) => k.startsWith('uc_reto_'))).forEach((k) => {
+    if (!d[k]) return; const act = guardado.leer(k, {}); Object.entries(d[k]).forEach(([n, v]) => { if (v) act[n] = true; }); guardado.escribir(k, act);
+  });
+  if (d.uc_diario) {
+    const act = diario();
+    Object.entries(d.uc_diario).forEach(([f, t]) => { if (!act[f]) act[f] = t; else if (act[f] !== t && !act[f].includes(t)) act[f] = act[f] + '\n\n' + t; });
+    guardado.escribir('uc_diario', act);
+  }
+  ['uc_nombre', 'uc_tema', 'uc_letra', 'uc_hora'].forEach((k) => { if (d[k] !== undefined && guardado.leer(k, null) === null) guardado.escribir(k, d[k]); });
+}
+async function pedirPersistencia() {
+  try { if (navigator.storage?.persist && !(await navigator.storage.persisted())) await navigator.storage.persist(); } catch { /* no disponible */ }
+}
+function hojaProgreso() {
+  const r = armarRespaldo();
+  const pl = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+  const resumen = `${pl((r.datos.uc_visitas || []).length, 'día de visita', 'días de visita')}, ${pl(Object.keys(r.datos.uc_diario || {}).length, 'respuesta', 'respuestas')} y ${pl(Object.values(r.datos['uc_reto_' + (estado.reto?.id || '')] || {}).filter(Boolean).length, 'paso hecho', 'pasos hechos')}`;
+  const h = abrirHoja(`<h2>Tu progreso</h2>
+    <p class="chica">Todo se guarda en este celular: ${esc(resumen)}. Si cambias de celular o borras los datos del navegador, se pierde. Guarda una copia y podrás recuperarlo.</p>
+    <div class="fila"><button class="btn prim" id="pg-archivo" type="button">Guardar copia</button><button class="btn" id="pg-copiar" type="button">Copiar código</button></div>
+    <h3>Recuperar en otro celular</h3>
+    <p class="chica">Abre el archivo de copia o pega el código. Lo que ya tengas en este celular se conserva y se suma.</p>
+    <textarea class="pg-codigo" id="pg-codigo" placeholder="Pega aquí el código"></textarea>
+    <div class="fila" style="margin-top:10px"><button class="btn prim" id="pg-pegar" type="button">Recuperar con el código</button>
+      <label class="btn" style="text-align:center">Abrir archivo<input type="file" id="pg-file" accept=".json,application/json" hidden></label></div>
+    <p class="chica" style="margin-top:12px">Cuando unicordis tenga cuentas, esta misma copia servirá para pasar tu progreso a tu cuenta.</p>`, () => { if (estado.tab !== 'agenda') render(); });
+  $('#pg-archivo', h).onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(armarRespaldo(), null, 1)], { type: 'application/json' }));
+    a.download = `unicordis-progreso-${hoyISO()}.json`; a.click();
+    guardado.escribir('uc_ultimo_respaldo', hoyISO()); toast('Copia guardada en tus descargas');
+  };
+  $('#pg-copiar', h).onclick = async () => {
+    const c = aCodigo(armarRespaldo());
+    try { await navigator.clipboard.writeText(c); toast('Código copiado. Guárdalo en tus notas o envíatelo.'); }
+    catch { $('#pg-codigo', h).value = c; toast('Copia el código que apareció abajo'); }
+    guardado.escribir('uc_ultimo_respaldo', hoyISO());
+  };
+  const aplicar = (obj) => { try { restaurarRespaldo(obj); pintarRacha(); toast('¡Progreso recuperado!'); celebrar(null); } catch { toast('Ese código o archivo no es una copia de unicordis'); } };
+  $('#pg-pegar', h).onclick = () => { try { aplicar(deCodigo($('#pg-codigo', h).value)); } catch { toast('Ese código no es válido'); } };
+  $('#pg-file', h).onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { aplicar(JSON.parse(await f.text())); } catch { toast('Ese archivo no es una copia de unicordis'); } };
 }
 function urlApp() { return estado.config?.urlPublica || location.href.split('#')[0].split('?')[0]; }
 function finReto() { return estado.reto?.pasos?.at(-1)?.fecha || estado.indice.at(-1)?.fecha || null; }
@@ -434,6 +498,9 @@ function hojaMas() {
     <h3>Apariencia</h3>
     <div class="seg" id="mn-tema">${[['auto', 'Automática'], ['claro', 'Clara'], ['oscuro', 'Oscura']].map(([k, t]) => `<button type="button" data-t="${k}" class="${k === tema ? 'on' : ''}">${t}</button>`).join('')}</div>
     ${bloqueRecordatorio()}
+    <h3>Tu progreso</h3>
+    <p class="chica">Guarda una copia de tu avance para no perderlo si cambias de celular.</p>
+    <button class="btn ancho" id="mn-progreso" type="button" style="margin-top:0">Guardar o recuperar mi progreso</button>
     <h3>Invita a alguien del grupo</h3>
     <img class="qr" src="icons/qr.svg" alt="Código QR con el enlace de unicordis">
     <p class="chica" style="text-align:center">Que lo escaneen con la cámara del celular.</p>
@@ -457,6 +524,7 @@ function hojaMas() {
   }; });
   conectarRecordatorio(h);
   $('#mn-compartir', h).onclick = compartirApp;
+  $('#mn-progreso', h).onclick = () => { estado.sinRender = true; abrirHoja.cerrar(); hojaProgreso(); };
   $('#mn-como', h).onclick = () => { estado.sinRender = true; abrirHoja.cerrar(); iniciarRecorrido(); };
 }
 
@@ -935,7 +1003,7 @@ async function iniciar() {
     inp.onchange = () => { if (inp.value) { sessionStorage.setItem('uc_demo_fecha', inp.value); render(); } };
     $('#demo-hoy').onclick = () => { sessionStorage.removeItem('uc_demo_fecha'); inp.value = hoyISO(); render(); };
   }
-  const nuevoDia = registrarVisita(); pintarRacha();
+  const nuevoDia = registrarVisita(); pintarRacha(); idDispositivo(); pedirPersistencia();
   $('#racha').onclick = hojaRacha;
   $('#mas').onclick = hojaMas;
   document.querySelectorAll('.tabs button').forEach((b) => { b.onclick = () => irA(b.dataset.tab); });
