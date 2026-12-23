@@ -255,8 +255,10 @@ function hojaBienvenida() {
     <button class="btn prim ancho" id="bv-ok" type="button">Ver cómo se usa (1 minuto)</button>
     <button class="btn ancho" id="bv-saltar" type="button">Entrar directo</button>
     <p class="chica" style="margin-top:10px">Lo que escribes y marcas se guarda solo en este celular.</p>
+    ${estado.config?.reportes ? '<p class="chica">La app está recién hecha. Si algo falla o se te ocurre una mejora, avísanos con «Reportar un error» o «Dar una sugerencia», en el menú ☰ de arriba.</p>' : ''}
   </div>`, () => {
     guardado.escribir('uc_bienvenida', true);
+    guardado.escribir('uc_aviso_reportes', true);
     if (estado.tourPendiente) { estado.tourPendiente = false; iniciarRecorrido(); } else if (estado.tab === 'hoy') render();
   });
   const guardarNombre = () => guardado.escribir('uc_nombre', $('#bv-nombre', h).value.trim());
@@ -361,7 +363,7 @@ async function iniciarRecorrido() {
     const paso = PASOS_TOUR[i]; const el = document.querySelector(paso.sel);
     if (!el.closest('.top, .tabs')) el.scrollIntoView({ block: 'center' });
     $('.tour-n', globo).textContent = `${i + 1} de ${PASOS_TOUR.length}`;
-    $('h3', globo).textContent = paso.t; $('p', globo).textContent = paso.x;
+    $('h3', globo).textContent = paso.t; $('p', globo).textContent = paso.x + (paso.sel === '#mas' && estado.config?.reportes ? ' Ahí también puedes avisarnos de un error o darnos una sugerencia.' : '');
     $('.tour-atras', globo).hidden = i === 0;
     $('.tour-sig', globo).textContent = i === PASOS_TOUR.length - 1 ? '¡Listo!' : 'Siguiente';
     globo.style.visibility = 'hidden';
@@ -1258,6 +1260,10 @@ async function iniciar() {
   if (instalada()) contar('abre-instalada');
   if (!guardado.leer('uc_bienvenida', false)) hojaBienvenida();
   else if (nuevoDia) celebrarRacha();
+  if (estado.config?.reportes && guardado.leer('uc_bienvenida', false) && !guardado.leer('uc_aviso_reportes', false)) {
+    guardado.escribir('uc_aviso_reportes', true);
+    setTimeout(() => toast('Nuevo: en el menú ☰ puedes reportar un error o darnos una sugerencia'), 2500);
+  }
   if ('serviceWorker' in navigator) {
     const habia = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
