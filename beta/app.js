@@ -252,6 +252,37 @@ function celebrarRacha() {
   guardado.escribir('uc_hitos', [...hitos, n]);
   setTimeout(() => { celebrar($('#racha'), n >= 7); toast(n === 14 ? '¡14 días seguidos! Hiciste todo el camino.' : `¡${n} días seguidos! Tu racha crece.`); }, 700);
 }
+/* Temporizador para un rato de oración en silencio. */
+function hojaSilencio() {
+  callar();
+  let fin = 0, reloj = null, candado = null, total = 0;
+  const h = abrirHoja(`<div class="silencio">
+    <h2>Un rato de silencio con Dios</h2>
+    <p class="chica">Elige cuánto tiempo. Puedes dejar el celular quieto y cerrar los ojos; te aviso al terminar.</p>
+    <div class="seg" id="si-min">${[1, 3, 5, 10].map((m) => `<button type="button" data-m="${m}" class="${m === 3 ? 'on' : ''}">${m} min</button>`).join('')}</div>
+    <div class="si-reloj"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="si-fondo"/><circle cx="60" cy="60" r="52" class="si-av" id="si-av"/></svg><div class="si-t" id="si-t">3:00</div></div>
+    <button class="btn prim ancho" type="button" id="si-go">Empezar</button>
+  </div>`, () => { clearInterval(reloj); try { candado?.release(); } catch { /* nada */ } });
+  let mins = 3; const C = 2 * Math.PI * 52;
+  const av = $('#si-av', h); av.style.strokeDasharray = C; av.style.strokeDashoffset = 0;
+  const pinta = (ms) => { const sgs = Math.max(0, Math.ceil(ms / 1000)); $('#si-t', h).textContent = `${Math.floor(sgs / 60)}:${String(sgs % 60).padStart(2, '0')}`; av.style.strokeDashoffset = total ? C * (1 - ms / total) : 0; };
+  h.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => { if (reloj) return; mins = Number(b.dataset.m); h.querySelectorAll('[data-m]').forEach((x) => x.classList.toggle('on', x === b)); pinta(mins * 60000); }; });
+  $('#si-go', h).onclick = async (e) => {
+    const btn = e.currentTarget;
+    if (reloj) { clearInterval(reloj); reloj = null; btn.textContent = 'Empezar'; total = 0; pinta(mins * 60000); return; }
+    total = mins * 60000; fin = Date.now() + total; btn.textContent = 'Terminar antes';
+    try { candado = await navigator.wakeLock?.request('screen'); } catch { /* no disponible */ }
+    reloj = setInterval(() => {
+      const ms = fin - Date.now(); pinta(ms);
+      if (ms <= 0) {
+        clearInterval(reloj); reloj = null; btn.textContent = 'Otra vez'; total = 0;
+        if (navigator.vibrate) { try { navigator.vibrate([200, 120, 200]); } catch { /* nada */ } }
+        $('#si-t', h).textContent = '♥';
+        toast('Gracias por este rato con Dios');
+      }
+    }, 250);
+  };
+}
 function urlApp() { return estado.config?.urlPublica || location.href.split('#')[0].split('?')[0]; }
 function finReto() { return estado.reto?.pasos?.at(-1)?.fecha || estado.indice.at(-1)?.fecha || null; }
 function inicioRecordatorio() {
@@ -437,6 +468,7 @@ async function renderHoy(v, fecha, origen = null) {
         <button class="btn ${esFav ? 'on' : ''}" id="fav">${esFav ? '♥ Guardada' : '♡ Guardar'}</button>
       </div>
     </article>
+    <button class="silencio-btn" type="button" id="silencio">⏱ Un rato de silencio con Dios</button>
     ${origen ? `<button class="btn ancho" id="volver">← Volver ${origen === 'reto' ? 'al reto' : 'al archivo'}</button>` : `<div class="nav-dias">
       ${ant ? `<button class="btn" data-ir="${ant.fecha}">← Día anterior</button>` : ''}
       ${sig ? `<button class="btn" data-ir="${sig.fecha}">Día siguiente →</button>` : ''}</div>`}
@@ -472,6 +504,7 @@ async function renderHoy(v, fecha, origen = null) {
     }, 400);
   };
   $('#color')?.addEventListener('click', () => hojaColor(d.color));
+  $('#silencio')?.addEventListener('click', hojaSilencio);
   $('#cec')?.addEventListener('click', () => hojaCatecismo(d.catecismo));
   $('#compartir').onclick = () => compartir(d, fecha);
   $('#volver')?.addEventListener('click', () => irA(origen));
@@ -758,13 +791,17 @@ async function renderAgenda(v) {
 function renderArchivo(v) {
   const hoy = fechaActiva();
   const f = favs(); const dr = diario();
+  const q = (estado.busca || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const plano = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const lista = estado.indice.filter((x) => x.fecha <= hoy || estado.config?.modoDemo).slice().reverse()
-    .filter((x) => estado.filtro === 'todos' || (estado.filtro === 'favs' ? f.has(x.fecha) : estado.filtro === 'diario' ? !!dr[x.fecha] : x.tema === estado.filtro));
+    .filter((x) => estado.filtro === 'todos' || (estado.filtro === 'favs' ? f.has(x.fecha) : estado.filtro === 'diario' ? !!dr[x.fecha] : x.tema === estado.filtro))
+    .filter((x) => !q || plano(x.titulo + ' ' + fechaLarga(x.fecha) + ' ' + (dr[x.fecha] || '')).includes(q));
   const chip = (k, n) => `<button class="chip ${estado.filtro === k ? 'on' : ''}" data-f="${k}">${n}</button>`;
   const vacio = estado.filtro === 'favs' ? 'Todavía no has guardado tarjetas. Toca ♡ Guardar en una tarjeta.'
     : estado.filtro === 'diario' ? 'Aquí verás las tarjetas en las que escribiste tu respuesta.'
     : estado.indice.length && estado.indice[0].fecha > hoy ? 'Las tarjetas aparecen aquí desde el primer día del reto.' : 'No hay tarjetas en este filtro.';
   v.innerHTML = `<h2 class="sec">Archivo</h2><p class="sub">Vuelve a las tarjetas anteriores, a las que guardaste y a tus respuestas.</p>
+    <input type="search" class="busca" id="busca" placeholder="Buscar por título, fecha o lo que escribiste" value="${esc(estado.busca || '')}" aria-label="Buscar en el archivo">
     <div class="chips">${chip('todos', 'Todas')}${chip('favs', '♥ Guardadas')}${chip('diario', '✎ Mis respuestas')}${Object.entries(TEMAS).map(([k, t]) => chip(k, t.n)).join('')}</div>
     ${lista.length ? lista.map((x) => `<button class="item" data-fecha="${x.fecha}">
       <span class="pt" style="background:${(TEMAS[x.tema] || {}).c || '#999'}"></span>
@@ -772,6 +809,8 @@ function renderArchivo(v) {
       <span class="marcas">${estaHecho(x.fecha) ? '<span title="Lo hiciste">✓</span>' : ''}${dr[x.fecha] ? '<span title="Escribiste tu respuesta">✎</span>' : ''}${f.has(x.fecha) ? '<span title="Guardada">♥</span>' : ''}</span></button>`).join('')
     : `<div class="vacio">${vacio}</div>`}`;
   v.querySelectorAll('[data-f]').forEach((b) => { b.onclick = () => { estado.filtro = b.dataset.f; renderArchivo(v); }; });
+  const bx = $('#busca', v);
+  bx.oninput = () => { estado.busca = bx.value; const pos = bx.selectionStart; renderArchivo(v); const nb = $('#busca', v); nb.focus(); try { nb.setSelectionRange(pos, pos); } catch { /* nada */ } };
   v.querySelectorAll('[data-fecha]').forEach((b) => { b.onclick = () => irA('hoy', { fecha: b.dataset.fecha, origen: 'archivo' }); });
 }
 
