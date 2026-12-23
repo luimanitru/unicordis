@@ -1,4 +1,5 @@
-/* unicordis · app de formación diaria (PWA estática, sin servidor).
+/* unicordis · app para grupos católicos: un rato diario con la Palabra para vivir con un solo corazón (PWA estática, sin servidor).
+   El grupo se configura en contenido/config.json.
    Contenido: contenido/*.json. Datos de cada persona: solo en su celular (localStorage). */
 'use strict';
 
@@ -211,7 +212,7 @@ function hojaBienvenida() {
   const h = abrirHoja(`<div class="bienvenida">
     <img class="logo-g" src="${temaOscuro() ? 'icons/logo-oscuro.svg' : 'icons/logo.svg'}" alt="unicordis">
     <h2>Te damos la bienvenida</h2>
-    <p class="chica">La app de formación de ${esc(estado.config?.grupo || 'tu grupo')}: un rato corto cada día para crecer en la fe con tu grupo.</p>
+    <p class="chica">Una app para grupos católicos: un rato corto cada día con la Palabra para vivir con un solo corazón, en sintonía con tu grupo${estado.config?.grupo ? `, <b>${esc(estado.config.grupo)}</b>` : ''}.</p>
     ${COMO}
     <label for="bv-nombre">¿Cómo quieres que te salude? (opcional)</label>
     <input type="text" id="bv-nombre" maxlength="30" autocomplete="given-name" placeholder="Tu nombre" value="${esc(nombre())}">
@@ -492,7 +493,7 @@ function hojaRecordatorio() { const h = abrirHoja(bloqueRecordatorio().replace('
 
 async function compartirApp() {
   const url = urlApp();
-  const texto = `Te invito a unicordis, la app de formación de ${estado.config?.grupo || 'nuestro grupo'}: ${url}`;
+  const texto = `Te invito a unicordis. ${estado.config?.grupo ? 'En ' + estado.config.grupo : 'En el grupo'} la usamos para vivir cada día en sintonía, con un solo corazón: ${url}`;
   if (navigator.share) { try { await navigator.share({ text: texto }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(texto); toast('Enlace copiado. Pégalo en el chat del grupo.'); } catch { toast(url); }
 }
@@ -520,9 +521,10 @@ function hojaMas() {
     <button class="btn ancho" id="mn-como" type="button" style="margin-top:0">Repetir el recorrido guiado</button>
     <p class="chica" style="margin-top:10px">Dentro de la tarjeta, toca a la derecha para avanzar y a la izquierda para volver. En la portada, desliza hacia los lados para cambiar de día. En el reto, toca una parada del camino para abrir su tarjeta.</p>
     <h3>Acerca de unicordis</h3>
+    <p class="chica">unicordis es una app para grupos católicos: cada día una tarjeta con la Palabra, una pregunta y una acción, para que el grupo permanezca en sintonía, con un solo corazón. Cada grupo puede tener su propio reto, su agenda y sus tarjetas.</p>
     <p class="chica">Las citas bíblicas de las tarjetas son de la ${esc(fuente)}. El botón de lecturas abre las lecturas del día en la página en español de la Conferencia de Obispos Católicos de Estados Unidos, que siguen el mismo calendario que Colombia en estas fechas.</p>
     <p class="chica">Tus respuestas, tu racha y lo que marcas se guardan solo en este celular. Nadie más los ve. Si borras los datos del navegador, se pierden.</p>
-    <p class="chica">unicordis · ${esc(estado.config?.grupo || '')}</p>`, () => { if (estado.sinRender) { estado.sinRender = false; return; } if (estado.tab === 'hoy') render(); });
+    ${estado.config?.grupo ? `<p class="chica">Tu grupo en unicordis: <b>${esc(estado.config.grupo)}</b></p>` : ''}`, () => { if (estado.sinRender) { estado.sinRender = false; return; } if (estado.tab === 'hoy') render(); });
   $('#mn-nombre', h).oninput = (e) => guardado.escribir('uc_nombre', e.target.value.trim());
   h.querySelectorAll('[data-z]').forEach((b) => { b.onclick = () => {
     const z = Number(b.dataset.z); guardado.escribir('uc_letra', z);
@@ -986,7 +988,7 @@ async function imagenTarjeta(d, fecha) {
     x.drawImage(logo, (W - lw) / 2, bottom - 70 - lh * 0.75, lw, lh);
   } catch { x.fillStyle = '#1C2B45'; x.font = '600 60px Poppins'; x.fillText('unicordis', W / 2, bottom - 80); }
   x.fillStyle = col.ink; x.font = '400 36px Poppins';
-  x.fillText(estado.config?.grupo ? 'unicordis · ' + estado.config.grupo : 'unicordis', W / 2, H - 90);
+  x.fillText('unicordis', W / 2, H - 90);
   return new Promise((ok) => c.toBlob(ok, 'image/png'));
 }
 async function compartir(d, fecha) {
@@ -1185,8 +1187,8 @@ async function iniciar() {
   try { estado.config = await json('contenido/config.json'); } catch { estado.config = {}; }
   try { estado.indice = (await json('contenido/indice.json')).dias || []; } catch { estado.indice = []; }
   try { estado.reto = await json('contenido/reto.json'); } catch { estado.reto = null; }
-  $('#grupo').textContent = estado.config.grupo ? '· ' + estado.config.grupo : '';
-  document.title = estado.config.grupo ? `unicordis · ${estado.config.grupo}` : 'unicordis';
+  $('#grupo').textContent = '';
+  document.title = 'unicordis';
   if (estado.config.modoDemo) {
     // En la vista previa, si hoy no hay tarjeta, se abre la primera publicada.
     if (!sessionStorage.getItem('uc_demo_fecha') && estado.indice.length && !estado.indice.some((x) => x.fecha === hoyISO())) {

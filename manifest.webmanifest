@@ -1,7 +1,7 @@
 {
   "name": "unicordis",
   "short_name": "unicordis",
-  "description": "Formación diaria para grupos de jóvenes: la tarjeta del día, el reto y la agenda del grupo.",
+  "description": "Para grupos católicos: un rato diario con la Palabra para vivir con un solo corazón y en sintonía con tu grupo.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",
