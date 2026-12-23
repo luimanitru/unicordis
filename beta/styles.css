@@ -405,7 +405,7 @@ p.sub { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
   position: relative; overflow: hidden; border-radius: 24px; padding: 26px 22px 22px; margin-bottom: 12px;
   background: var(--navy); color: #fff; box-shadow: var(--sombra); cursor: default;
 }
-.portada::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: var(--lit); }
+.portada::before { content: ""; position: absolute; left: 22px; top: 0; width: 44px; height: 6px; border-radius: 0 0 4px 4px; background: var(--lit); box-shadow: 0 0 0 1px rgba(255,255,255,.25); }
 .po-fecha { color: var(--gold); font-size: 13px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
 .po-celebra { font-size: 15px; opacity: .85; margin-top: 4px; }
 .po-titulo { font-size: 30px; line-height: 1.15; font-weight: 600; margin: 16px 0 12px; }
@@ -491,7 +491,8 @@ body.con-historia { overflow: hidden; }
 }
 .parada.hecho .pa-circ { background: var(--gold); border: 0; color: var(--navy); }
 .parada.hoy .pa-circ { background: var(--red); border: 0; color: #fff; box-shadow: 0 0 0 6px rgba(200,48,79,.22); }
-.parada.leida .pa-circ, .parada.pendiente .pa-circ { border: 2px solid var(--gold); color: var(--ink); }
+.parada.leida .pa-circ { border: 2px solid var(--gold); color: var(--ink); }
+.parada.pendiente .pa-circ { border: 2px solid var(--muted); color: var(--ink); }
 .parada.futuro .pa-circ { opacity: .7; }
 .pa-circ:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .pa-txt { display: flex; flex-direction: column; min-width: 0; }
