@@ -375,3 +375,27 @@ p.sub { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
 .si-av { fill: none; stroke: var(--gold); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset .25s linear; }
 .si-t { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 38px; font-weight: 300; color: var(--ink); }
 .busca { width: 100%; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--card); margin-bottom: 12px; }
+
+/* ---------- recorrido guiado ---------- */
+.tour { position: fixed; inset: 0; z-index: 50; }
+.tour-bloqueo { position: absolute; inset: 0; }
+.tour-foco {
+  position: fixed; border-radius: 16px; pointer-events: none;
+  box-shadow: 0 0 0 9999px rgba(10, 15, 25, .72), 0 0 0 3px var(--gold);
+  transition: all .3s ease;
+}
+.tour-globo {
+  position: fixed; left: 50%; transform: translateX(-50%); width: min(92vw, 420px);
+  background: var(--card); color: var(--ink); border-radius: 18px; padding: 16px 16px 12px;
+  box-shadow: 0 12px 40px rgba(0,0,0,.3); transition: top .3s ease; animation: aparece .25s both;
+}
+.tour-n { font-size: 12px; color: var(--acento); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.tour-globo h3 { margin: 2px 0 4px; font-size: 18px; }
+.tour-globo p { margin: 0 0 12px; font-size: 15px; color: var(--muted); }
+.tour-bt { display: flex; align-items: center; gap: 8px; }
+.tour-bt span { flex: 1; }
+.tour-bt .btn { flex: 0 0 auto; padding: 9px 16px; }
+.tour-saltar { border: 0; background: none; color: var(--muted); font-size: 14px; padding: 8px 4px; }
+@media (prefers-reduced-motion: reduce) { .tour-foco, .tour-globo { transition: none; animation: none; } }
+.tour-globo { visibility: hidden; }
+.pg-codigo { width: 100%; min-height: 70px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--bg); font-size: 13px; word-break: break-all; }
