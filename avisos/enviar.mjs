@@ -31,7 +31,8 @@ export async function enviar({ db, messaging, ahora = new Date(), tarjeta = leer
   const { fecha, hora: h0 } = ahoraBogota(ahora);
   const hora = forzarHora ?? h0;
   if (!HORAS.includes(hora)) return { estado: 'fuera-de-hora', hora };
-  const t = tarjeta(fecha);
+  // En una prueba manual sin tarjeta del día, sale un aviso de prueba para comprobar que llega.
+  const t = tarjeta(fecha) || (forzarHora != null ? { titulo: 'Aviso de prueba: ya te llegan los avisos de unicordis' } : null);
   if (!t) return { estado: 'sin-tarjeta', fecha };
   // Evita mandar dos veces el mismo aviso si GitHub repite la tarea. Las pruebas manuales no cuentan.
   if (forzarHora == null) {
