@@ -514,3 +514,8 @@ body.con-historia { overflow: hidden; }
 .hz-rep { margin-top: 14px; }
 .rc-aviso { margin-top: 10px; }
 .aviso-ok { margin: 0 0 6px; font-weight: 600; color: var(--ink); }
+.pasos-aviso { margin: 6px 0 10px; padding-left: 20px; }
+.pasos-aviso li { margin-bottom: 4px; }
+.diag { margin-top: 12px; font-size: 13px; color: var(--muted); }
+.diag summary { cursor: pointer; padding: 6px 0; }
+.diag pre { white-space: pre-wrap; background: var(--bg); border-radius: 10px; padding: 10px; font-size: 12px; color: var(--ink); margin: 6px 0; }

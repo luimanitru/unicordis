@@ -69,7 +69,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '15';
+const APP_VERSION = '16';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -571,16 +571,45 @@ function pintarAviso(h) {
   c.innerHTML = {
     instalar: '<p class="chica"><b>Aviso en el iPhone:</b> primero instala la app (en Safari toca Compartir, luego «Agregar a pantalla de inicio») y ábrela desde el ícono. Ahí podrás activar el aviso.</p>',
     'no-soportado': '<p class="chica">Este navegador no permite avisos. Usa el calendario.</p>',
-    bloqueado: '<p class="chica">Bloqueaste los avisos de esta página. Para recibirlos, permítelos en los ajustes del navegador y vuelve aquí.</p>',
+    bloqueado: esIOS
+      ? '<p class="chica"><b>El iPhone está bloqueando los avisos.</b> Ve a Ajustes &gt; Notificaciones &gt; unicordis y activa «Permitir notificaciones». Luego vuelve aquí.</p><button class="btn ancho" id="rc-on" type="button">Intentar de nuevo</button>'
+      : `<p class="chica"><b>El celular está bloqueando los avisos de unicordis.</b> Así se desbloquean en Android:</p>
+        <ol class="chica pasos-aviso">
+          <li>Ajustes del celular &gt; Aplicaciones. Si aparece «unicordis», entra, toca Notificaciones y actívalas.</li>
+          <li>Si no aparece: Ajustes &gt; Aplicaciones &gt; Chrome &gt; Notificaciones, y activa todas las categorías, sobre todo «Sitios».</li>
+          <li>En Chrome: ⋮ &gt; Configuración &gt; Configuración de sitios &gt; Notificaciones. Si luimanitru.github.io está en «Bloqueado», ponlo en «Permitir».</li>
+          <li>Cierra unicordis, ábrela otra vez y toca «Intentar de nuevo».</li>
+        </ol><button class="btn ancho" id="rc-on" type="button">Intentar de nuevo</button>`,
     activo: `<p class="aviso-ok">✓ Te aviso cada día a las ${esc(textoHora(hora))}</p><button class="btn ancho" id="rc-off" type="button">Dejar de recibir el aviso</button>`,
     listo: '<button class="btn prim ancho" id="rc-on" type="button">Avisarme en el celular</button>',
   }[e] || '';
+  if (avisosDisponibles()) {
+    c.insertAdjacentHTML('beforeend', '<details class="diag"><summary>Diagnóstico del aviso</summary><pre id="rc-diag">…</pre><p class="chica">Si el aviso no funciona, toma una captura de esto y mándasela a Luis.</p></details>');
+    diagnosticoAviso().then((t) => { const d = $('#rc-diag', c); if (d) d.textContent = t; });
+  }
   $('#rc-on', c)?.addEventListener('click', () => activarAviso(Number($('#rc-hora', h)?.value || hora), () => pintarAviso(h)));
   $('#rc-off', c)?.addEventListener('click', async (ev) => {
     ev.currentTarget.disabled = true;
     try { await (await avisos()).desactivar(); toast('Listo: ya no te llegará el aviso'); contar('avisos-desactivados'); } catch { toast('No se pudo desactivar. Revisa tu conexión.'); }
     pintarAviso(h);
   });
+}
+async function diagnosticoAviso() {
+  const ua = navigator.userAgent;
+  const nav = (ua.match(/(SamsungBrowser|EdgA|OPR|Firefox|CriOS|Chrome|Version)\/[\d.]+/) || ['?'])[0].replace('Version', 'Safari');
+  let permisoApi = '?';
+  try { permisoApi = (await navigator.permissions.query({ name: 'notifications' })).state; } catch { permisoApi = 'sin dato'; }
+  let sw = 'no';
+  try { sw = navigator.serviceWorker?.controller ? 'activo' : ((await navigator.serviceWorker?.getRegistration?.()) ? 'registrado' : 'no'); } catch { sw = 'error'; }
+  const sis = (ua.match(/Android [\d.]+|iPhone OS [\d_]+|Windows NT [\d.]+|Mac OS X [\d_]+/) || ['?'])[0];
+  return [
+    'Permiso: ' + (typeof Notification === 'undefined' ? 'no existe' : Notification.permission) + ' (' + permisoApi + ')',
+    'Abierta como: ' + (instalada() ? 'app instalada' : 'pestaña del navegador'),
+    'Navegador: ' + nav + ' · ' + sis,
+    'Avisos push: ' + ('PushManager' in window ? 'sí' : 'no') + ' · Service worker: ' + sw,
+    'Aviso activo: ' + (avisoActivo() ? 'sí, ' + textoHora(guardado.leer('uc_aviso_hora', 20)) : 'no'),
+    'Versión de la app: ' + APP_VERSION,
+  ].join('\n');
 }
 async function activarAviso(hora, despues) {
   try {
