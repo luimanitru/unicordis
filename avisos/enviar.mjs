@@ -24,6 +24,25 @@ export function mensaje(t) {
   return { data: { titulo: 'Tu tarjeta de hoy', cuerpo, url: URL_APP }, webpush: { headers: { TTL: '21600', Urgency: 'normal' } } };
 }
 
+// Acepta «20», «20:00», «20 h», «8 pm» o «8:00 p. m.». Devuelve la hora (0-23), null si está vacía o 'mala'.
+export function leerHoraPrueba(t) {
+  if (t == null || String(t).trim() === '') return null;
+  const m = String(t).trim().toLowerCase().match(/^(\d{1,2})(?::\d{2})?\s*(a\.?\s*m\.?|p\.?\s*m\.?|h)?$/);
+  if (!m) return 'mala';
+  let h = Number(m[1]);
+  if (m[2]?.startsWith('p') && h < 12) h += 12;
+  if (m[2]?.startsWith('a') && h === 12) h = 0;
+  return HORAS.includes(h) ? h : 'mala';
+}
+
+export function explicar(r) {
+  if (r.estado === 'ok') return r.suscritos ? `Listo: ${r.enviados} de ${r.suscritos} avisos de las ${r.hora} h salieron bien.` : `No hay ningún celular inscrito para las ${r.hora} h, así que no salió ningún aviso.`;
+  if (r.estado === 'sin-tarjeta') return `No hay tarjeta del ${r.fecha}: hoy no se envía aviso.`;
+  if (r.estado === 'ya-enviado') return 'Este aviso ya había salido en esta hora.';
+  if (r.estado === 'fuera-de-hora') return 'No es una hora de aviso: no se envía nada.';
+  return '';
+}
+
 const INVALIDOS = new Set(['messaging/registration-token-not-registered', 'messaging/invalid-registration-token', 'messaging/invalid-argument']);
 
 // db: Firestore de firebase-admin. messaging: Messaging de firebase-admin.
@@ -61,7 +80,10 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop()
   const sa = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT || '{}');
   if (!sa.project_id) { console.log('Falta el secreto FIREBASE_SERVICE_ACCOUNT: no se envía nada.'); process.exit(0); }
   const app = initializeApp({ credential: cert(sa) });
-  const forzar = process.env.HORA_PRUEBA ? Number(process.env.HORA_PRUEBA) : null;
+  const forzar = leerHoraPrueba(process.env.HORA_PRUEBA);
+  if (forzar === 'mala') { console.log(`La hora de prueba «${process.env.HORA_PRUEBA}» no sirve. Escribe 6, 7, 12, 18, 20 o 21.`); process.exit(1); }
   const r = await enviar({ db: getFirestore(app), messaging: getMessaging(app), forzarHora: forzar });
   console.log(JSON.stringify(r));
+  console.log(explicar(r));
+  if (forzar != null && r.estado === 'ok' && r.suscritos === 0) process.exit(1);
 }
