@@ -69,7 +69,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '17';
+const APP_VERSION = '18';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -640,6 +640,7 @@ async function activarAviso(hora, despues) {
     guardado.escribir('uc_hora', hora);
     guardado.escribir('uc_aviso_pendiente', hora);
     // El permiso se pide primero, todavía dentro del toque (Safari lo exige), y luego se carga Firebase.
+    if (Notification.permission !== 'granted') toast('Chrome te va a preguntar arriba: toca «Permitir»');
     const t0 = Date.now();
     const p = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
     // Chrome niega sin preguntar (y el permiso sigue en «preguntar») cuando antes se cerró o ignoró la pregunta varias veces.
