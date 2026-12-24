@@ -69,7 +69,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '18';
+const APP_VERSION = '19';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -579,14 +579,15 @@ function pintarAviso(h) {
           <li>Ajustes &gt; Aplicaciones &gt; Chrome &gt; Notificaciones: deben estar activadas, y si en la lista aparece luimanitru.github.io, actívalo.</li>
           <li>En Chrome: ⋮ &gt; Configuración &gt; Configuración de sitios &gt; Notificaciones. Si luimanitru.github.io está en «Bloqueado», ponlo en «Permitir».</li>
           <li>Cierra unicordis, ábrela otra vez y toca «Intentar de nuevo».</li>
-        </ol><button class="btn ancho" id="rc-on" type="button">Intentar de nuevo</button>`,
+        </ol><p class="chica">Si no funciona, prueba con otro navegador (por ejemplo Edge): abre unicordis allí y activa el aviso.</p><button class="btn ancho" id="rc-on" type="button">Intentar de nuevo</button>`,
     silenciado: `<p class="chica"><b>Chrome no mostró la pregunta del aviso.</b> Puedes intentar permitirlo así:</p>
         <ol class="chica pasos-aviso">
           <li>Toca el ícono a la izquierda de la dirección, arriba. Si en ese panel aparece «Notificaciones», actívalas.</li>
           <li>Si no aparece: en Chrome, ⋮ &gt; Configuración &gt; Configuración de sitios &gt; Notificaciones. Si ves luimanitru.github.io, ponlo en «Permitir».</li>
           <li>Vuelve a unicordis: el aviso se termina de activar solo.</li>
         </ol>
-        <p class="chica">Si ninguna opción aparece, usa el recordatorio de calendario de abajo.</p>
+        <p class="chica">Si no funciona, prueba con otro navegador (por ejemplo Edge): abre unicordis allí y activa el aviso.</p>
+        <p class="chica">También puedes usar el recordatorio de calendario de abajo.</p>
         <button class="btn ancho" id="rc-on" type="button">Intentar de nuevo</button>`,
     activo: `<p class="aviso-ok">✓ Te aviso cada día a las ${esc(textoHora(hora))}</p><button class="btn ancho" id="rc-off" type="button">Dejar de recibir el aviso</button>`,
     listo: '<button class="btn prim ancho" id="rc-on" type="button">Avisarme en el celular</button>',
