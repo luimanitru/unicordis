@@ -1,19 +1,13 @@
 {
- "id": "navidad-2026",
+ "id": "navidad-2026b",
  "titulo": "Reto de Navidad: un solo corazón",
- "subtitulo": "14 pasos, uno por día: de la Nochebuena (24 de diciembre) al día de Reyes (6 de enero).",
+ "subtitulo": "13 pasos, uno por día: de Navidad (25 de diciembre) al día de Reyes (6 de enero).",
  "estado": "aprobado",
+ "inicioNombre": "Navidad",
+ "finNombre": "día de Reyes",
  "pasos": [
   {
    "n": 1,
-   "fecha": "2026-12-24",
-   "celebracion": "Nochebuena",
-   "titulo": "Hacer sitio",
-   "ref": "Lc 2,1-7",
-   "accion": "Apaga el celular 15 minutos antes de la misa de Nochebuena."
-  },
-  {
-   "n": 2,
    "fecha": "2026-12-25",
    "celebracion": "Natividad del Señor",
    "titulo": "Dios con nosotros",
@@ -21,7 +15,7 @@
    "accion": "Saluda a alguien que pase solo esta Navidad."
   },
   {
-   "n": 3,
+   "n": 2,
    "fecha": "2026-12-26",
    "celebracion": "San Esteban",
    "titulo": "Fe que perdona",
@@ -29,7 +23,7 @@
    "accion": "Reza por alguien que te hirió y perdónalo."
   },
   {
-   "n": 4,
+   "n": 3,
    "fecha": "2026-12-27",
    "celebracion": "Sagrada Familia",
    "titulo": "Mi casa, primera comunidad",
@@ -37,7 +31,7 @@
    "accion": "Ayuda en casa sin que te lo pidan."
   },
   {
-   "n": 5,
+   "n": 4,
    "fecha": "2026-12-28",
    "celebracion": "Santos Inocentes",
    "titulo": "Cuidar al pequeño",
@@ -45,7 +39,7 @@
    "accion": "Haz un gesto por un niño o por la vida."
   },
   {
-   "n": 6,
+   "n": 5,
    "fecha": "2026-12-29",
    "celebracion": "",
    "titulo": "La alegría de Simeón",
@@ -53,7 +47,7 @@
    "accion": "Llama o visita a un abuelo o a una persona mayor."
   },
   {
-   "n": 7,
+   "n": 6,
    "fecha": "2026-12-30",
    "celebracion": "",
    "titulo": "Ana, la que no se cansó de esperar",
@@ -61,7 +55,7 @@
    "accion": "Haz 5 minutos de oración en silencio."
   },
   {
-   "n": 8,
+   "n": 7,
    "fecha": "2026-12-31",
    "celebracion": "",
    "titulo": "Gracias por el año",
@@ -69,7 +63,7 @@
    "accion": "Escribe 3 cosas por las que das gracias de 2026."
   },
   {
-   "n": 9,
+   "n": 8,
    "fecha": "2027-01-01",
    "celebracion": "Santa María, Madre de Dios",
    "titulo": "Guardar en el corazón",
@@ -77,7 +71,7 @@
    "accion": "Escribe un propósito para 2027 y ponlo en manos de María."
   },
   {
-   "n": 10,
+   "n": 9,
    "fecha": "2027-01-02",
    "celebracion": "Santos Basilio y Gregorio",
    "titulo": "Amigos en la fe",
@@ -85,7 +79,7 @@
    "accion": "Escríbele a alguien del grupo para animarlo."
   },
   {
-   "n": 11,
+   "n": 10,
    "fecha": "2027-01-03",
    "celebracion": "Epifanía del Señor",
    "titulo": "Tus dones",
@@ -93,7 +87,7 @@
    "accion": "Ofrece un talento tuyo al grupo."
   },
   {
-   "n": 12,
+   "n": 11,
    "fecha": "2027-01-04",
    "celebracion": "",
    "titulo": "Ven y verás",
@@ -101,7 +95,7 @@
    "accion": "Invita a alguien al grupo."
   },
   {
-   "n": 13,
+   "n": 12,
    "fecha": "2027-01-05",
    "celebracion": "",
    "titulo": "Un solo corazón",
@@ -109,13 +103,12 @@
    "accion": "Comparte algo tuyo con quien lo necesite."
   },
   {
-   "n": 14,
+   "n": 13,
    "fecha": "2027-01-06",
    "celebracion": "",
    "titulo": "Volver por otro camino",
    "ref": "Mt 2,12",
    "accion": "Elige una práctica para seguir en 2027."
   }
- ],
- "finNombre": "día de Reyes"
+ ]
 }

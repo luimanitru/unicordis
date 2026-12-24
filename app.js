@@ -69,7 +69,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '20';
+const APP_VERSION = '21';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -246,11 +246,12 @@ const COMO = `<ol class="pasos-como">
   <li><span class="n g">3</span><div><b>Toca «Lo hice»</b><span>Durante el reto, cada «Lo hice» suma un paso. Tu racha ♥ cuenta los días seguidos que abres la app.</span></div></li>
 </ol>`;
 
+function nombreInicio(r) { return r?.inicioNombre || r?.pasos?.[0]?.celebracion || ''; }
 function textoRetoBienvenida() {
   const r = estado.reto; const p = r?.pasos;
   if (!p?.length || finReto() < hoyISO()) return '<p class="chica">Cada día hay una tarjeta nueva en «Hoy». Así se usa:</p>';
   const ini = p[0], fin = p.at(-1);
-  return `<p class="chica"><b>Empezamos con un reto de ${p.length} días:</b> del ${esc(fechaLarga(ini.fecha))}${ini.celebracion ? ` (${esc(ini.celebracion)})` : ''} al ${esc(fechaLarga(fin.fecha))}${r.finNombre ? ` (${esc(r.finNombre)})` : ''}. Cada día del reto tiene su tarjeta y un paso. Después siguen las tarjetas diarias.</p><p class="chica">Así se usa:</p>`;
+  return `<p class="chica"><b>Empezamos con un reto de ${p.length} días:</b> del ${esc(fechaLarga(ini.fecha))}${nombreInicio(r) ? ` (${esc(nombreInicio(r))})` : ''} al ${esc(fechaLarga(fin.fecha))}${r.finNombre ? ` (${esc(r.finNombre)})` : ''}. Cada día del reto tiene su tarjeta y un paso. Después siguen las tarjetas diarias.</p><p class="chica">Así se usa:</p>`;
 }
 function hojaBienvenida() {
   const h = abrirHoja(`<div class="bienvenida">
@@ -306,7 +307,7 @@ function celebrarRacha() {
   const n = racha(); const hitos = guardado.leer('uc_hitos', []);
   if (![3, 7, 14].includes(n) || hitos.includes(n)) return;
   guardado.escribir('uc_hitos', [...hitos, n]);
-  setTimeout(() => { celebrar($('#racha'), n >= 7); toast(n === 14 ? '¡14 días seguidos! Hiciste todo el camino.' : `¡${n} días seguidos! Tu racha crece.`); }, 700);
+  setTimeout(() => { celebrar($('#racha'), n >= 7); toast(`¡${n} días seguidos! Tu racha crece.`); }, 700);
 }
 /* ---------- recorrido guiado sobre la app real ---------- */
 const PASOS_TOUR = [
@@ -749,10 +750,10 @@ function renderEspera(v, fecha, primera) {
   const r = estado.reto;
   v.innerHTML = `${nombre() ? `<div class="saludo"><div class="hola">${saludo()}, <b>${esc(nombre())}</b></div></div>` : ''}<div class="espera">
       ${SVG_CORAZON}
-      <div class="falta">${diasEntre(fecha, primera) === 1 ? 'Empieza mañana' : 'Falta poco'}${r?.pasos?.[0]?.celebracion ? ', en ' + esc(r.pasos[0].celebracion) : ''}</div>
+      <div class="falta">${diasEntre(fecha, primera) === 1 ? 'Empieza mañana' : 'Falta poco'}${nombreInicio(r) ? ', en ' + esc(nombreInicio(r)) : ''}</div>
       <h1>${esc(r?.titulo || 'El reto empieza pronto')}</h1>
       <div class="cuenta" aria-live="off"><div><b id="cu-d">0</b><span>días</span></div><div><b id="cu-h">0</b><span>horas</span></div><div><b id="cu-m">0</b><span>min</span></div></div>
-      <p>Del ${esc(fechaLarga(primera))}${r?.pasos?.[0]?.celebracion ? ` (${esc(r.pasos[0].celebracion)})` : ''} al ${esc(fechaLarga(finReto() || primera))}${r?.finNombre ? ` (${esc(r.finNombre)})` : ''}, cada día encuentras aquí una tarjeta con la Palabra de Dios, una pregunta para pensar y una acción sencilla para vivir.</p>
+      <p>Del ${esc(fechaLarga(primera))}${nombreInicio(r) ? ` (${esc(nombreInicio(r))})` : ''} al ${esc(fechaLarga(finReto() || primera))}${r?.finNombre ? ` (${esc(r.finNombre)})` : ''}, cada día encuentras aquí una tarjeta con la Palabra de Dios, una pregunta para pensar y una acción sencilla para vivir.</p>
       ${COMO}
       <button class="btn prim ancho" type="button" data-ir-reto>Ver los ${r?.pasos?.length || ''} pasos del reto</button>
       <button class="btn ancho" type="button" id="es-rec">Ponerme un recordatorio diario</button>
