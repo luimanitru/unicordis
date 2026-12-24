@@ -580,11 +580,11 @@ function pintarAviso(h) {
           <li>En Chrome: ⋮ &gt; Configuración &gt; Configuración de sitios &gt; Notificaciones. Si luimanitru.github.io está en «Bloqueado», ponlo en «Permitir».</li>
           <li>Cierra unicordis, ábrela otra vez y toca «Intentar de nuevo».</li>
         </ol><button class="btn ancho" id="rc-on" type="button">Intentar de nuevo</button>`,
-    silenciado: `<p class="chica"><b>Chrome no está mostrando la pregunta del aviso.</b> Pasa cuando antes se cerró o se ignoró esa pregunta varias veces: Chrome la calla por unos días. Para reiniciarla:</p>
+    silenciado: `<p class="chica"><b>Chrome no mostró la pregunta del aviso.</b> En Android, Chrome la pone como un mensaje pequeño que se cierra solo. Puedes permitir el aviso así:</p>
         <ol class="chica pasos-aviso">
-          <li>En Chrome toca ⋮ &gt; Configuración &gt; Configuración de sitios &gt; Todos los sitios.</li>
-          <li>Entra a luimanitru.github.io y toca «Borrar y restablecer». Se borra lo que tenías guardado en unicordis en este celular.</li>
-          <li>Abre unicordis de nuevo y toca «Avisarme en el celular». Ahora sí debe salir la pregunta: toca «Permitir».</li>
+          <li>Toca el ícono que está a la izquierda de la dirección, arriba (junto a «luimanitru.github.io»).</li>
+          <li>Entra a «Permisos» o «Notificaciones» y actívalas.</li>
+          <li>Vuelve a unicordis: el aviso se termina de activar solo. Si no, toca «Intentar de nuevo».</li>
         </ol><button class="btn ancho" id="rc-on" type="button">Intentar de nuevo</button>`,
     activo: `<p class="aviso-ok">✓ Te aviso cada día a las ${esc(textoHora(hora))}</p><button class="btn ancho" id="rc-off" type="button">Dejar de recibir el aviso</button>`,
     listo: '<button class="btn prim ancho" id="rc-on" type="button">Avisarme en el celular</button>',
@@ -599,6 +599,21 @@ function pintarAviso(h) {
     try { await (await avisos()).desactivar(); toast('Listo: ya no te llegará el aviso'); contar('avisos-desactivados'); } catch { toast('No se pudo desactivar. Revisa tu conexión.'); }
     pintarAviso(h);
   });
+}
+// Si la persona quería el aviso y luego lo permite desde los controles del sitio de Chrome, se termina de activar solo.
+async function completarAvisoPendiente() {
+  const hora = guardado.leer('uc_aviso_pendiente', null);
+  if (hora == null || avisoActivo() || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+  try {
+    const r = await (await avisos()).activar(hora);
+    if (r.ok) { guardado.escribir('uc_aviso_pendiente', null); guardado.escribir('uc_aviso_silenciado', null); toast(`Listo: te aviso cada día a las ${textoHora(hora)}`); contar('avisos-activados'); const h = $('#hoja:not([hidden])'); if (h) pintarAviso(h); }
+  } catch { /* se intenta de nuevo la próxima vez */ }
+}
+function vigilarPermisoAviso() {
+  if (!avisosDisponibles() || !pushPosible()) return;
+  completarAvisoPendiente();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) completarAvisoPendiente(); });
+  try { navigator.permissions?.query({ name: 'notifications' }).then((st) => { st.onchange = () => { if (st.state === 'granted') completarAvisoPendiente(); }; }).catch(() => {}); } catch { /* sin API */ }
 }
 async function diagnosticoAviso() {
   const ua = navigator.userAgent;
@@ -621,13 +636,14 @@ async function diagnosticoAviso() {
 async function activarAviso(hora, despues) {
   try {
     guardado.escribir('uc_hora', hora);
+    guardado.escribir('uc_aviso_pendiente', hora);
     // El permiso se pide primero, todavía dentro del toque (Safari lo exige), y luego se carga Firebase.
     const t0 = Date.now();
     const p = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
     // Chrome niega sin preguntar (y el permiso sigue en «preguntar») cuando antes se cerró o ignoró la pregunta varias veces.
     if (p !== 'granted' && Notification.permission === 'default') { guardado.escribir('uc_aviso_silenciado', Date.now() - t0); }
     if (p !== 'granted') { toast(p === 'denied' ? 'El navegador no dejó activar el aviso. Mira los pasos en el menú ☰.' : 'No se activó el aviso.'); despues?.(); return; }
-    guardado.escribir('uc_aviso_silenciado', null);
+    guardado.escribir('uc_aviso_silenciado', null); guardado.escribir('uc_aviso_pendiente', null);
     const r = await (await avisos()).activar(hora);
     if (r.ok) { toast(`Listo: mañana te aviso a las ${textoHora(hora)}`); contar('avisos-activados'); }
     else if (r.motivo === 'bloqueado') toast('Bloqueaste los avisos. Puedes permitirlos en los ajustes del navegador.');
@@ -1387,6 +1403,7 @@ async function iniciar() {
   render();
   revisarAgenda();
   if (avisosDisponibles() && avisoActivo() && pushPosible()) avisos().then((a) => a.revisar()).catch(() => {});
+  vigilarPermisoAviso();
   contar('/', false);
   if (instalada()) contar('abre-instalada');
   if (!guardado.leer('uc_bienvenida', false)) hojaBienvenida();
