@@ -703,7 +703,8 @@ function hojaMas() {
     <h3>Acerca de unicordis</h3>
     <p class="chica">unicordis es una app para grupos católicos: cada día una tarjeta con la Palabra, una pregunta y una acción, para que el grupo permanezca en sintonía, con un solo corazón. Cada grupo puede tener su propio reto, su agenda y sus tarjetas.</p>
     <p class="chica">Las citas bíblicas de las tarjetas son de la ${esc(fuente)}. El botón de lecturas abre las lecturas del día en la página en español de la Conferencia de Obispos Católicos de Estados Unidos, que siguen el mismo calendario que Colombia en estas fechas.</p>
-    <p class="chica">Tus respuestas, tu racha y lo que marcas se guardan solo en este celular. Nadie más los ve. Si borras los datos del navegador, se pierden.</p>
+    <p class="chica">Tus respuestas, tu racha y lo que marcas se guardan solo en este celular. Nadie más los ve. La app le pide al navegador que no los borre por su cuenta<span id="mn-persist"></span>, pero se pierden si borras los datos del navegador o cambias de celular. Para no perderlos, guarda una copia de tu progreso y recupérala cuando la necesites.</p>
+    <button class="btn ancho" id="mn-progreso2" type="button">Guardar o recuperar mi progreso</button>
     ${avisosDisponibles() ? '<p class="chica">Si activas el aviso diario, en Firebase (de Google) se guardan solo el identificador de avisos de este celular y la hora que elegiste, para poder enviarte el aviso. Si lo desactivas, se borran.</p>' : ''}
     ${estado.config?.contador ? '<p class="chica">Para saber cuánto se usa la app, se cuentan de forma anónima las visitas y las tarjetas abiertas, sin cookies ni datos personales.</p>' : ''}
     ${estado.config?.grupo ? `<p class="chica">Tu grupo en unicordis: <b>${esc(estado.config.grupo)}</b></p>` : ''}`, () => { if (estado.sinRender) { estado.sinRender = false; return; } if (estado.tab === 'hoy') render(); });
@@ -722,6 +723,8 @@ function hojaMas() {
   $('#mn-error', h)?.addEventListener('click', () => abrirReporte(0, 'desde el menú Más'));
   $('#mn-idea', h)?.addEventListener('click', () => abrirReporte(2, 'desde el menú Más'));
   $('#mn-progreso', h).onclick = () => { estado.sinRender = true; abrirHoja.cerrar(); hojaProgreso(); };
+  $('#mn-progreso2', h).onclick = () => { estado.sinRender = true; abrirHoja.cerrar(); hojaProgreso(); };
+  navigator.storage?.persisted?.().then((si) => { const e = $('#mn-persist', h); if (e) e.textContent = si ? ' (y en este navegador ya está protegido ✓)' : ''; }).catch(() => {});
   $('#mn-como', h).onclick = () => { estado.sinRender = true; abrirHoja.cerrar(); iniciarRecorrido(); };
 }
 
