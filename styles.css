@@ -519,3 +519,5 @@ body.con-historia { overflow: hidden; }
 .diag { margin-top: 12px; font-size: 13px; color: var(--muted); }
 .diag summary { cursor: pointer; padding: 6px 0; }
 .diag pre { white-space: pre-wrap; background: var(--bg); border-radius: 10px; padding: 10px; font-size: 12px; color: var(--ink); margin: 6px 0; }
+
+.reto-fin{background:var(--track);border-radius:12px;padding:10px 12px;margin:8px 0}

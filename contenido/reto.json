@@ -1,7 +1,7 @@
 {
  "id": "navidad-2026",
  "titulo": "Reto de Navidad: un solo corazón",
- "subtitulo": "14 pasos, del 24 de diciembre al 6 de enero. Uno por día.",
+ "subtitulo": "14 pasos, uno por día: de la Nochebuena (24 de diciembre) al día de Reyes (6 de enero).",
  "estado": "aprobado",
  "pasos": [
   {
@@ -116,5 +116,6 @@
    "ref": "Mt 2,12",
    "accion": "Elige una práctica para seguir en 2027."
   }
- ]
+ ],
+ "finNombre": "día de Reyes"
 }

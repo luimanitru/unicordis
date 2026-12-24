@@ -69,7 +69,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '19';
+const APP_VERSION = '20';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -142,6 +142,7 @@ function marcarHecho(fecha, si) {
 }
 function avanceReto() {
   const r = estado.reto; if (!r) return null;
+  if (finReto() < fechaActiva() && !estado.config?.modoDemo) return null;
   const h = retoHechos();
   return { n: r.pasos.filter((p) => h[p.n]).length, total: r.pasos.length };
 }
@@ -242,20 +243,28 @@ const SVG_CORAZON = `<svg viewBox="0 0 24 24" class="corazon" aria-hidden="true"
 const COMO = `<ol class="pasos-como">
   <li><span class="n">1</span><div><b>Lee la tarjeta del día</b><span>Una cita de la Biblia, una reflexión corta y las lecturas de la misa.</span></div></li>
   <li><span class="n r">2</span><div><b>Responde y actúa</b><span>Escribe tu respuesta a la pregunta (solo la ves tú) y haz la acción del día.</span></div></li>
-  <li><span class="n g">3</span><div><b>Toca «Lo hice»</b><span>Sumas un paso del reto. Tu racha ♥ cuenta los días seguidos que entras.</span></div></li>
+  <li><span class="n g">3</span><div><b>Toca «Lo hice»</b><span>Durante el reto, cada «Lo hice» suma un paso. Tu racha ♥ cuenta los días seguidos que abres la app.</span></div></li>
 </ol>`;
 
+function textoRetoBienvenida() {
+  const r = estado.reto; const p = r?.pasos;
+  if (!p?.length || finReto() < hoyISO()) return '<p class="chica">Cada día hay una tarjeta nueva en «Hoy». Así se usa:</p>';
+  const ini = p[0], fin = p.at(-1);
+  return `<p class="chica"><b>Empezamos con un reto de ${p.length} días:</b> del ${esc(fechaLarga(ini.fecha))}${ini.celebracion ? ` (${esc(ini.celebracion)})` : ''} al ${esc(fechaLarga(fin.fecha))}${r.finNombre ? ` (${esc(r.finNombre)})` : ''}. Cada día del reto tiene su tarjeta y un paso. Después siguen las tarjetas diarias.</p><p class="chica">Así se usa:</p>`;
+}
 function hojaBienvenida() {
   const h = abrirHoja(`<div class="bienvenida">
     <img class="logo-g" src="${temaOscuro() ? 'icons/logo-oscuro.svg' : 'icons/logo.svg'}" alt="unicordis">
     <h2>Te damos la bienvenida</h2>
     <p class="chica">Una app para grupos católicos: un rato corto cada día con la Palabra para vivir con un solo corazón, en sintonía con tu grupo${estado.config?.grupo ? `, <b>${esc(estado.config.grupo)}</b>` : ''}.</p>
+    ${textoRetoBienvenida()}
     ${COMO}
     <label for="bv-nombre">¿Cómo quieres que te salude? (opcional)</label>
     <input type="text" id="bv-nombre" maxlength="30" autocomplete="given-name" placeholder="Tu nombre" value="${esc(nombre())}">
     <button class="btn prim ancho" id="bv-ok" type="button">Ver cómo se usa (1 minuto)</button>
     <button class="btn ancho" id="bv-saltar" type="button">Entrar directo</button>
-    <p class="chica" style="margin-top:10px">Lo que escribes y marcas se guarda solo en este celular.</p>
+    <p class="chica" style="margin-top:10px">Para que te llegue un aviso cada día, actívalo en el menú ☰ de arriba, en «Recordatorio diario».</p>
+    <p class="chica">Lo que escribes y marcas se guarda solo en este celular. En el menú ☰, «Tu progreso», puedes guardar una copia para no perderlo.</p>
     ${estado.config?.reportes ? '<p class="chica">La app está recién hecha. Si algo falla o se te ocurre una mejora, avísanos con «Reportar un error» o «Dar una sugerencia», en el menú ☰ de arriba.</p>' : ''}
   </div>`, () => {
     guardado.escribir('uc_bienvenida', true);
@@ -311,8 +320,8 @@ const PASOS_TOUR = [
   { sel: '#ver-pagina', t: 'Toda la tarjeta en una página', x: 'Si prefieres leer de corrido, ábrela aquí. También puedes compartirla como imagen o guardarla.' },
   { sel: '#silencio', t: 'Un rato de silencio', x: 'Un temporizador para orar unos minutos sin distracciones.' },
   { sel: '#racha', t: 'Tu racha', x: 'Cuenta los días seguidos que entras. Al llegar a 3, 7 y 14 días hay sorpresa.' },
-  { sel: '.mi-camino', t: 'Tu camino de Navidad', x: 'Catorce paradas hasta la Epifanía. Las doradas ya las hiciste; toca cualquiera para abrir su tarjeta.', antes: 'reto' },
-  { sel: '#mas', t: 'Menú', x: 'Cambia el tamaño de la letra o el tema oscuro, ponte un recordatorio diario e invita a otros con el código QR.' },
+  { sel: '.mi-camino', t: 'Tu camino de Navidad', x: 'Una parada por cada día del reto. Las doradas ya las hiciste; toca cualquiera para abrir su tarjeta.', antes: 'reto' },
+  { sel: '#mas', t: 'Menú', x: 'Aquí activas el aviso diario en el celular, guardas una copia de tu progreso, cambias la letra o el tema e invitas a otros con el código QR.' },
 ];
 async function iniciarRecorrido() {
   const v = $('#vista');
@@ -519,7 +528,7 @@ function bloqueRecordatorio() {
   const hora = guardado.leer('uc_hora', 20);
   const conAviso = avisosDisponibles();
   return `<h3>Recordatorio diario</h3>
-    <p class="chica">${conAviso ? 'Elige la hora y te recordamos cada día leer la tarjeta.' : 'Pon un aviso en tu calendario para leer la tarjeta cada día.'}</p>
+    <p class="chica">${conAviso ? 'Elige la hora y toca «Avisarme en el celular». El navegador te preguntará si permites notificaciones: toca «Permitir». Desde ahí te llega un aviso cada día a esa hora.' : 'Pon un aviso en tu calendario para leer la tarjeta cada día.'}</p>
     ${selectorHora('rc-hora', hora)}
     ${conAviso ? '<div id="rc-aviso" class="rc-aviso"></div><p class="chica" style="margin-top:12px">O ponlo en tu calendario:</p>' : ''}
     <div class="fila" style="margin-top:10px">
@@ -740,10 +749,10 @@ function renderEspera(v, fecha, primera) {
   const r = estado.reto;
   v.innerHTML = `${nombre() ? `<div class="saludo"><div class="hola">${saludo()}, <b>${esc(nombre())}</b></div></div>` : ''}<div class="espera">
       ${SVG_CORAZON}
-      <div class="falta">${diasEntre(fecha, primera) === 1 ? 'Empieza mañana' : 'Falta poco'}</div>
+      <div class="falta">${diasEntre(fecha, primera) === 1 ? 'Empieza mañana' : 'Falta poco'}${r?.pasos?.[0]?.celebracion ? ', en ' + esc(r.pasos[0].celebracion) : ''}</div>
       <h1>${esc(r?.titulo || 'El reto empieza pronto')}</h1>
       <div class="cuenta" aria-live="off"><div><b id="cu-d">0</b><span>días</span></div><div><b id="cu-h">0</b><span>horas</span></div><div><b id="cu-m">0</b><span>min</span></div></div>
-      <p>Del ${esc(fechaLarga(primera))} al ${esc(fechaLarga(finReto() || primera))}, cada día encuentras aquí una tarjeta con la Palabra de Dios, una pregunta para pensar y una acción sencilla para vivir.</p>
+      <p>Del ${esc(fechaLarga(primera))}${r?.pasos?.[0]?.celebracion ? ` (${esc(r.pasos[0].celebracion)})` : ''} al ${esc(fechaLarga(finReto() || primera))}${r?.finNombre ? ` (${esc(r.finNombre)})` : ''}, cada día encuentras aquí una tarjeta con la Palabra de Dios, una pregunta para pensar y una acción sencilla para vivir.</p>
       ${COMO}
       <button class="btn prim ancho" type="button" data-ir-reto>Ver los ${r?.pasos?.length || ''} pasos del reto</button>
       <button class="btn ancho" type="button" id="es-rec">Ponerme un recordatorio diario</button>
@@ -1224,6 +1233,7 @@ async function renderReto(v, irAHoy = false, listaAbierta = false) {
         <div class="num"><b>${n}</b><span>de ${total}</span></div></div>
       <div><h2>${esc(r.titulo)}</h2><p>${esc(r.subtitulo || '')}</p></div>
     </div>
+    ${finReto() < hoy && !estado.config?.modoDemo ? `<p class="chica reto-fin">Este reto terminó el ${esc(fechaLarga(finReto()))}. Las tarjetas de cada día siguen en «Hoy».</p>` : ''}
     ${r.estado !== 'aprobado' ? '<span class="borrador">Borrador · pendiente de aprobación</span>' : ''}
     ${caminoReto(r, hechos, hoy)}
     ${n === total ? `<div class="logro"><b>¡Completaste el reto!</b>Hiciste los ${total} pasos. Que esta Navidad te deje un solo corazón con tu grupo.
@@ -1284,7 +1294,7 @@ function caminoReto(r, hechos, hoy) {
 function bloqueadoTexto(r, hoy) {
   const prox = r.pasos.find((p) => p.fecha > hoy);
   if (estado.config?.modoDemo || !prox) return '';
-  return 'Cada paso se puede marcar desde su día.';
+  return 'Cada paso se puede marcar desde su día. Los días que pasaron también se pueden marcar.';
 }
 
 /* ---------- AGENDA ---------- */
