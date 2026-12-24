@@ -6,5 +6,16 @@
  "urlPublica": "https://luimanitru.github.io/unicordis/",
  "biblia": "Biblia de Jerusalén, Desclée de Brouwer",
  "contador": "https://unicordis.goatcounter.com/count",
- "reportes": "https://docs.google.com/forms/d/e/1FAIpQLSd5dHnaTnrwKt9dubbAhYDLczhSltCJa5xJoKJwi1dKUTpzug/viewform?usp=pp_url&entry.1700870189=Algo+no+funciona&entry.822798180=DATOS"
+ "reportes": "https://docs.google.com/forms/d/e/1FAIpQLSd5dHnaTnrwKt9dubbAhYDLczhSltCJa5xJoKJwi1dKUTpzug/viewform?usp=pp_url&entry.1700870189=Algo+no+funciona&entry.822798180=DATOS",
+ "avisos": {
+  "firebase": {
+   "apiKey": "AIzaSyAT_kE76yKfLqLT_Eb1gKI5DQUtWjoE71g",
+   "authDomain": "unicordis.firebaseapp.com",
+   "projectId": "unicordis",
+   "storageBucket": "unicordis.firebasestorage.app",
+   "messagingSenderId": "583350370712",
+   "appId": "1:583350370712:web:c3af458320fd17d9a06bed"
+  },
+  "vapidKey": ""
+ }
 }
