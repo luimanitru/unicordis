@@ -575,8 +575,7 @@ function pintarAviso(h) {
       ? '<p class="chica"><b>El iPhone está bloqueando los avisos.</b> Ve a Ajustes &gt; Notificaciones &gt; unicordis y activa «Permitir notificaciones». Luego vuelve aquí.</p><button class="btn ancho" id="rc-on" type="button">Intentar de nuevo</button>'
       : `<p class="chica"><b>El celular está bloqueando los avisos de unicordis.</b> Así se desbloquean en Android:</p>
         <ol class="chica pasos-aviso">
-          <li>Ajustes del celular &gt; Aplicaciones. Si aparece «unicordis», entra, toca Notificaciones y actívalas.</li>
-          <li>Si no aparece: Ajustes &gt; Aplicaciones &gt; Chrome &gt; Notificaciones, y activa todas las categorías, sobre todo «Sitios».</li>
+          <li>Ajustes &gt; Aplicaciones &gt; Chrome &gt; Notificaciones: deben estar activadas, y si en la lista aparece luimanitru.github.io, actívalo.</li>
           <li>En Chrome: ⋮ &gt; Configuración &gt; Configuración de sitios &gt; Notificaciones. Si luimanitru.github.io está en «Bloqueado», ponlo en «Permitir».</li>
           <li>Cierra unicordis, ábrela otra vez y toca «Intentar de nuevo».</li>
         </ol><button class="btn ancho" id="rc-on" type="button">Intentar de nuevo</button>`,
