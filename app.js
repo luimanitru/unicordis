@@ -69,7 +69,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '16';
+const APP_VERSION = '17';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -562,6 +562,7 @@ function estadoAviso() {
   if (!pushPosible()) return 'no-soportado';
   if (avisoActivo()) return 'activo';
   if (Notification.permission === 'denied') return 'bloqueado';
+  if (guardado.leer('uc_aviso_silenciado', null) != null) return 'silenciado';
   return 'listo';
 }
 function pintarAviso(h) {
@@ -578,6 +579,12 @@ function pintarAviso(h) {
           <li>Ajustes &gt; Aplicaciones &gt; Chrome &gt; Notificaciones: deben estar activadas, y si en la lista aparece luimanitru.github.io, actívalo.</li>
           <li>En Chrome: ⋮ &gt; Configuración &gt; Configuración de sitios &gt; Notificaciones. Si luimanitru.github.io está en «Bloqueado», ponlo en «Permitir».</li>
           <li>Cierra unicordis, ábrela otra vez y toca «Intentar de nuevo».</li>
+        </ol><button class="btn ancho" id="rc-on" type="button">Intentar de nuevo</button>`,
+    silenciado: `<p class="chica"><b>Chrome no está mostrando la pregunta del aviso.</b> Pasa cuando antes se cerró o se ignoró esa pregunta varias veces: Chrome la calla por unos días. Para reiniciarla:</p>
+        <ol class="chica pasos-aviso">
+          <li>En Chrome toca ⋮ &gt; Configuración &gt; Configuración de sitios &gt; Todos los sitios.</li>
+          <li>Entra a luimanitru.github.io y toca «Borrar y restablecer». Se borra lo que tenías guardado en unicordis en este celular.</li>
+          <li>Abre unicordis de nuevo y toca «Avisarme en el celular». Ahora sí debe salir la pregunta: toca «Permitir».</li>
         </ol><button class="btn ancho" id="rc-on" type="button">Intentar de nuevo</button>`,
     activo: `<p class="aviso-ok">✓ Te aviso cada día a las ${esc(textoHora(hora))}</p><button class="btn ancho" id="rc-off" type="button">Dejar de recibir el aviso</button>`,
     listo: '<button class="btn prim ancho" id="rc-on" type="button">Avisarme en el celular</button>',
@@ -606,6 +613,7 @@ async function diagnosticoAviso() {
     'Abierta como: ' + (instalada() ? 'app instalada' : 'pestaña del navegador'),
     'Navegador: ' + nav + ' · ' + sis,
     'Avisos push: ' + ('PushManager' in window ? 'sí' : 'no') + ' · Service worker: ' + sw,
+    'Pregunta callada por Chrome: ' + (guardado.leer('uc_aviso_silenciado', null) != null ? 'sí (' + guardado.leer('uc_aviso_silenciado', 0) + ' ms)' : 'no'),
     'Aviso activo: ' + (avisoActivo() ? 'sí, ' + textoHora(guardado.leer('uc_aviso_hora', 20)) : 'no'),
     'Versión de la app: ' + APP_VERSION,
   ].join('\n');
@@ -614,8 +622,12 @@ async function activarAviso(hora, despues) {
   try {
     guardado.escribir('uc_hora', hora);
     // El permiso se pide primero, todavía dentro del toque (Safari lo exige), y luego se carga Firebase.
+    const t0 = Date.now();
     const p = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
-    if (p !== 'granted') { toast(p === 'denied' ? 'Bloqueaste los avisos. Puedes permitirlos en los ajustes del navegador.' : 'No se activó el aviso.'); despues?.(); return; }
+    // Chrome niega sin preguntar (y el permiso sigue en «preguntar») cuando antes se cerró o ignoró la pregunta varias veces.
+    if (p !== 'granted' && Notification.permission === 'default') { guardado.escribir('uc_aviso_silenciado', Date.now() - t0); }
+    if (p !== 'granted') { toast(p === 'denied' ? 'El navegador no dejó activar el aviso. Mira los pasos en el menú ☰.' : 'No se activó el aviso.'); despues?.(); return; }
+    guardado.escribir('uc_aviso_silenciado', null);
     const r = await (await avisos()).activar(hora);
     if (r.ok) { toast(`Listo: mañana te aviso a las ${textoHora(hora)}`); contar('avisos-activados'); }
     else if (r.motivo === 'bloqueado') toast('Bloqueaste los avisos. Puedes permitirlos en los ajustes del navegador.');
