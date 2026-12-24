@@ -1,0 +1,40 @@
+{
+ "fecha": "2027-01-10",
+ "tiempo": "Tiempo de Navidad",
+ "color": "blanco",
+ "celebracion": "Bautismo del Señor",
+ "tema": "doctrina",
+ "titulo": "Hijo amado",
+ "cita": {
+  "texto": "Tú eres mi Hijo amado, en ti me complazco.",
+  "ref": "Mc 1,11"
+ },
+ "reflexion": "Cuando Jesús salió del Jordán, el Padre habló y el Espíritu bajó sobre él. Con esta fiesta termina el tiempo de Navidad. El día de tu bautismo, Dios dijo algo parecido sobre ti. Eres su hijo amado, y eso sigue siendo verdad en tus días buenos y en los malos.",
+ "pregunta": "¿Qué cambiaría en tu día si creyeras de verdad que eres hijo amado de Dios?",
+ "accion": "Averigua la fecha de tu bautismo y anótala en tu calendario para celebrarla cada año.",
+ "catecismo": "Catecismo, 536-537",
+ "lecturas": {
+  "fuente": "Lecturas en la página en español de la Conferencia de Obispos Católicos de Estados Unidos.",
+  "url": "https://bible.usccb.org/es/bible/lecturas/011027.cfm",
+  "items": [
+   {
+    "tipo": "Primera lectura",
+    "ref": "Is 42,1-4.6-7 o Is 55,1-11"
+   },
+   {
+    "tipo": "Salmo",
+    "ref": "Sal 29(28) o Is 12,2-6"
+   },
+   {
+    "tipo": "Segunda lectura",
+    "ref": "Hch 10,34-38 o 1 Jn 5,1-9"
+   },
+   {
+    "tipo": "Evangelio",
+    "ref": "Mc 1,7-11"
+   }
+  ]
+ },
+ "audio": "",
+ "estado": "aprobado"
+}

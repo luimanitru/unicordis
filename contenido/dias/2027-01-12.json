@@ -1,0 +1,36 @@
+{
+ "fecha": "2027-01-12",
+ "tiempo": "Tiempo ordinario",
+ "color": "verde",
+ "celebracion": "Martes de la I semana del tiempo ordinario",
+ "tema": "doctrina",
+ "titulo": "Enseñaba con autoridad",
+ "cita": {
+  "texto": "¿Qué es esto? ¡Una doctrina nueva, expuesta con autoridad!",
+  "ref": "Mc 1,27"
+ },
+ "reflexion": "La gente de Cafarnaún notó que Jesús hablaba distinto a los maestros que conocían. Sus palabras tenían fuerza porque él mismo es la Palabra de Dios. Hoy escuchamos muchas voces en redes y entre amigos, y vale la pena preguntarse a cuál le hacemos caso.",
+ "pregunta": "¿A qué voces les das más autoridad en tu vida?",
+ "accion": "Antes de dormir, lee un pasaje corto del Evangelio de Marcos.",
+ "catecismo": "Catecismo, 581",
+ "lecturas": {
+  "fuente": "Lecturas en la página en español de la Conferencia de Obispos Católicos de Estados Unidos.",
+  "url": "https://bible.usccb.org/es/bible/lecturas/011227.cfm",
+  "items": [
+   {
+    "tipo": "Primera lectura",
+    "ref": "Heb 2,5-12"
+   },
+   {
+    "tipo": "Salmo",
+    "ref": "Sal 8"
+   },
+   {
+    "tipo": "Evangelio",
+    "ref": "Mc 1,21-28"
+   }
+  ]
+ },
+ "audio": "",
+ "estado": "aprobado"
+}

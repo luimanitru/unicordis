@@ -1,0 +1,36 @@
+{
+ "fecha": "2027-01-11",
+ "tiempo": "Tiempo ordinario",
+ "color": "verde",
+ "celebracion": "Lunes de la I semana del tiempo ordinario",
+ "tema": "moral",
+ "titulo": "Venid conmigo",
+ "cita": {
+  "texto": "Venid conmigo, y os haré llegar a ser pescadores de hombres.",
+  "ref": "Mc 1,17"
+ },
+ "reflexion": "Empieza el tiempo ordinario, el de la vida de todos los días. Simón y Andrés estaban trabajando cuando Jesús los llamó, y dejaron las redes para seguirlo. A ti también te llama en medio de tus clases o de tu trabajo.",
+ "pregunta": "¿Qué «red» te cuesta soltar para seguir a Jesús?",
+ "accion": "Elige algo que te quita tiempo para Dios y déjalo a un lado por hoy.",
+ "catecismo": "Catecismo, 541-542",
+ "lecturas": {
+  "fuente": "Lecturas en la página en español de la Conferencia de Obispos Católicos de Estados Unidos.",
+  "url": "https://bible.usccb.org/es/bible/lecturas/011127.cfm",
+  "items": [
+   {
+    "tipo": "Primera lectura",
+    "ref": "Heb 1,1-6"
+   },
+   {
+    "tipo": "Salmo",
+    "ref": "Sal 97(96)"
+   },
+   {
+    "tipo": "Evangelio",
+    "ref": "Mc 1,14-20"
+   }
+  ]
+ },
+ "audio": "",
+ "estado": "aprobado"
+}

@@ -1,0 +1,40 @@
+{
+ "fecha": "2027-01-17",
+ "tiempo": "Tiempo ordinario",
+ "color": "verde",
+ "celebracion": "II Domingo del tiempo ordinario",
+ "tema": "biblia",
+ "titulo": "Habla, que tu siervo escucha",
+ "cita": {
+  "texto": "Habla, que tu siervo escucha.",
+  "ref": "1 Sam 3,10"
+ },
+ "reflexion": "El joven Samuel oyó tres veces que lo llamaban de noche y pensó que era el sacerdote Elí. Elí le enseñó a responderle a Dios. A veces también necesitamos que alguien nos ayude a reconocer la voz de Dios, y para eso sirve caminar en grupo.",
+ "pregunta": "¿Qué ruido te impide escuchar a Dios?",
+ "accion": "Haz cinco minutos de silencio repitiendo despacio «Habla, Señor, que tu siervo escucha».",
+ "catecismo": "Catecismo, 2578",
+ "lecturas": {
+  "fuente": "Lecturas en la página en español de la Conferencia de Obispos Católicos de Estados Unidos.",
+  "url": "https://bible.usccb.org/es/bible/lecturas/011727.cfm",
+  "items": [
+   {
+    "tipo": "Primera lectura",
+    "ref": "1 Sam 3,3b-10.19"
+   },
+   {
+    "tipo": "Salmo",
+    "ref": "Sal 40(39)"
+   },
+   {
+    "tipo": "Segunda lectura",
+    "ref": "1 Cor 6,13c-15a.17-20"
+   },
+   {
+    "tipo": "Evangelio",
+    "ref": "Jn 1,35-42"
+   }
+  ]
+ },
+ "audio": "",
+ "estado": "aprobado"
+}

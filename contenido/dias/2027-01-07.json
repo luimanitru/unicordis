@@ -1,0 +1,36 @@
+{
+ "fecha": "2027-01-07",
+ "tiempo": "Tiempo de Navidad",
+ "color": "blanco",
+ "celebracion": "Jueves después de Epifanía",
+ "tema": "biblia",
+ "titulo": "Hoy se cumple esta Escritura",
+ "cita": {
+  "texto": "El Espíritu del Señor sobre mí, porque me ha ungido para anunciar a los pobres la Buena Nueva",
+  "ref": "Lc 4,18"
+ },
+ "reflexion": "En la sinagoga de Nazaret, Jesús leyó al profeta Isaías y dijo que esa palabra se cumplía ese mismo día. La Biblia habla también de tu vida de hoy, con tus planes y tus preocupaciones. Cuando la lees con calma, Dios te dice algo para este momento.",
+ "pregunta": "¿Qué palabra de la Biblia sientes que Dios te dice en estos días?",
+ "accion": "Lee despacio el evangelio de hoy y anota una frase para llevarla contigo durante el día.",
+ "catecismo": "Catecismo, 714",
+ "lecturas": {
+  "fuente": "Lecturas en la página en español de la Conferencia de Obispos Católicos de Estados Unidos.",
+  "url": "https://bible.usccb.org/es/bible/lecturas/010727.cfm",
+  "items": [
+   {
+    "tipo": "Primera lectura",
+    "ref": "1 Jn 4,19–5,4"
+   },
+   {
+    "tipo": "Salmo",
+    "ref": "Sal 72(71)"
+   },
+   {
+    "tipo": "Evangelio",
+    "ref": "Lc 4,14-22a"
+   }
+  ]
+ },
+ "audio": "",
+ "estado": "aprobado"
+}

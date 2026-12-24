@@ -1,0 +1,36 @@
+{
+ "fecha": "2027-01-13",
+ "tiempo": "Tiempo ordinario",
+ "color": "verde",
+ "celebracion": "Miércoles de la I semana del tiempo ordinario",
+ "tema": "moral",
+ "titulo": "De madrugada, a orar",
+ "cita": {
+  "texto": "De madrugada, cuando todavía estaba muy oscuro, se levantó, salió y fue a un lugar solitario y allí se puso a hacer oración.",
+  "ref": "Mc 1,35"
+ },
+ "reflexion": "Después de un día lleno de enfermos y de gente que lo buscaba, Jesús se levantó temprano para estar a solas con el Padre. De esa oración salía la fuerza para todo lo demás. Unos minutos con Dios al comenzar el día cambian la manera de vivirlo.",
+ "pregunta": "¿En qué momento del día podrías reservar unos minutos para Dios?",
+ "accion": "Mañana, antes de mirar el celular, dedica cinco minutos a orar.",
+ "catecismo": "Catecismo, 2602",
+ "lecturas": {
+  "fuente": "Lecturas en la página en español de la Conferencia de Obispos Católicos de Estados Unidos.",
+  "url": "https://bible.usccb.org/es/bible/lecturas/011327.cfm",
+  "items": [
+   {
+    "tipo": "Primera lectura",
+    "ref": "Heb 2,14-18"
+   },
+   {
+    "tipo": "Salmo",
+    "ref": "Sal 105(104)"
+   },
+   {
+    "tipo": "Evangelio",
+    "ref": "Mc 1,29-39"
+   }
+  ]
+ },
+ "audio": "",
+ "estado": "aprobado"
+}

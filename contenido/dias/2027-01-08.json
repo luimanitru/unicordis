@@ -1,0 +1,36 @@
+{
+ "fecha": "2027-01-08",
+ "tiempo": "Tiempo de Navidad",
+ "color": "blanco",
+ "celebracion": "Viernes después de Epifanía",
+ "tema": "biblia",
+ "titulo": "Si quieres, puedes",
+ "cita": {
+  "texto": "Señor, si quieres, puedes limpiarme.",
+  "ref": "Lc 5,12"
+ },
+ "reflexion": "Un leproso, apartado de todos, se atrevió a acercarse a Jesús y le habló con confianza. Jesús extendió la mano y lo tocó, algo que nadie hacía con un enfermo así. Tú también puedes presentarle lo que te pesa, con tus propias palabras.",
+ "pregunta": "¿Qué carga quieres presentarle hoy a Jesús?",
+ "accion": "Dile hoy a Jesús «Señor, si quieres, puedes» y nómbrale una preocupación concreta.",
+ "catecismo": "Catecismo, 1503-1504",
+ "lecturas": {
+  "fuente": "Lecturas en la página en español de la Conferencia de Obispos Católicos de Estados Unidos.",
+  "url": "https://bible.usccb.org/es/bible/lecturas/010827.cfm",
+  "items": [
+   {
+    "tipo": "Primera lectura",
+    "ref": "1 Jn 5,5-13"
+   },
+   {
+    "tipo": "Salmo",
+    "ref": "Sal 147"
+   },
+   {
+    "tipo": "Evangelio",
+    "ref": "Lc 5,12-16"
+   }
+  ]
+ },
+ "audio": "",
+ "estado": "aprobado"
+}

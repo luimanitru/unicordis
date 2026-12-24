@@ -1,0 +1,36 @@
+{
+ "fecha": "2027-01-15",
+ "tiempo": "Tiempo ordinario",
+ "color": "verde",
+ "celebracion": "Viernes de la I semana del tiempo ordinario",
+ "tema": "doctrina",
+ "titulo": "Tus pecados te son perdonados",
+ "cita": {
+  "texto": "Hijo, tus pecados te son perdonados.",
+  "ref": "Mc 2,5"
+ },
+ "reflexion": "Unos amigos bajaron a un paralítico por el techo para ponerlo delante de Jesús. Antes de curarle el cuerpo, Jesús le perdonó los pecados. Ese mismo perdón lo recibimos hoy en la confesión, donde Jesús nos levanta y nos deja empezar de nuevo.",
+ "pregunta": "¿Qué te impide acercarte a la confesión?",
+ "accion": "Averigua los horarios de confesión de tu parroquia y elige un día para ir.",
+ "catecismo": "Catecismo, 1441",
+ "lecturas": {
+  "fuente": "Lecturas en la página en español de la Conferencia de Obispos Católicos de Estados Unidos.",
+  "url": "https://bible.usccb.org/es/bible/lecturas/011527.cfm",
+  "items": [
+   {
+    "tipo": "Primera lectura",
+    "ref": "Heb 4,1-5.11"
+   },
+   {
+    "tipo": "Salmo",
+    "ref": "Sal 78(77)"
+   },
+   {
+    "tipo": "Evangelio",
+    "ref": "Mc 2,1-12"
+   }
+  ]
+ },
+ "audio": "",
+ "estado": "aprobado"
+}
