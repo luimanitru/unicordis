@@ -17,6 +17,10 @@
     try {
       var t = JSON.parse(localStorage.getItem('uc_tema')); if (t === 'claro' || t === 'oscuro') document.documentElement.dataset.tema = t;
       var l = JSON.parse(localStorage.getItem('uc_letra')); if (l) document.documentElement.style.setProperty('--zoom', l);
+      var de = document.documentElement;
+      if (JSON.parse(localStorage.getItem('uc_contraste'))) de.dataset.contraste = 'alto';
+      if (JSON.parse(localStorage.getItem('uc_dalton'))) de.dataset.dalton = '1';
+      if (JSON.parse(localStorage.getItem('uc_mayores'))) de.dataset.mayores = '1';
     } catch (e) {}
   </script>
 </head>

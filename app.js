@@ -69,7 +69,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '32';
+const APP_VERSION = '33';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -173,6 +173,27 @@ async function sumarCuenta(fecha) {
     if (r.ok) { ya[fecha] = true; guardado.escribir('uc_contado', ya); pintarCuenta(fecha, true); }
   } catch { /* sin conexión: se intenta la próxima vez que marque */ }
 }
+/* «Hoy alguien rezó por ti»: cada «Amén» de la oración de la comunidad suma 1 al día (una vez por celular). */
+async function leerRezos(fecha) {
+  const u = urlContador(); if (!u) return null;
+  try { const r = await fetch(`${u.base}/rezos/${fecha}?key=${u.key}`); if (r.status === 404) return 0; if (!r.ok) return null; return Number((await r.json()).fields?.n?.integerValue || 0); } catch { return null; }
+}
+async function sumarRezo() {
+  const u = urlContador(); const fecha = hoyISO(); if (!u) return;
+  const ya = guardado.leer('uc_rezado', {}); if (ya[fecha]) return;
+  try {
+    const r = await fetch(`${u.base}:commit?key=${u.key}`, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ writes: [{ transform: { document: u.doc.replace('/hechos/', '/rezos/') + fecha, fieldTransforms: [{ fieldPath: 'n', increment: { integerValue: '1' } }] } }] }) });
+    if (r.ok) { guardado.escribir('uc_rezado', { [fecha]: true }); pintarRezos(fecha); }
+  } catch { /* sin conexión */ }
+}
+async function pintarRezos(fecha) {
+  const el = document.getElementById('co-rezos'); if (!el || el.dataset.fecha !== fecha) return;
+  const n = await leerRezos(fecha);
+  if (!n) { el.hidden = true; return; }
+  el.innerHTML = n === 1 ? '🙏 Hoy alguien de la comunidad rezó por todos, también por ti.' : `🙏 Hoy ${n} personas de la comunidad rezaron por todos, también por ti.`;
+  el.hidden = false;
+}
 const MINIMO_CUENTA = 3; // con menos personas el contador no se muestra
 function textoCuenta(n) { return `${n} personas de la comunidad ya hicieron el paso de hoy`; }
 /* La vela de la comunidad: cada «Lo hice» de hoy enciende una vela. Sin nombres.
@@ -194,7 +215,8 @@ async function pintarCuenta(fecha, recien = false) {
     velas = Array.from({ length: ver }, (_, i) => VELA(true, recien && i === ver - 1)).join('') + (total > max ? `<span class="mas-velas">+${total - max}</span>` : '');
     texto = `<b>${total} velas encendidas hoy</b> en la comunidad.${yo ? ' Una es la tuya.' : ' Enciende la tuya con «Lo hice».'}`;
   }
-  el.innerHTML = `<div class="velas">${velas}</div><p>${texto}</p>`;
+  el.innerHTML = `<div class="velas">${velas}</div><p>${texto}</p>${yo ? '<button type="button" class="co-invitar" id="co-invitar">Invita a alguien a encender su vela</button>' : ''}`;
+  $('#co-invitar', el)?.addEventListener('click', compartirApp);
   el.setAttribute('aria-label', total < MINIMO_CUENTA ? (yo ? 'Tu vela está encendida' : 'Tu vela está apagada') : `${total} velas encendidas hoy en la comunidad`);
   el.hidden = false;
 }
@@ -227,12 +249,76 @@ async function hojaOracion() {
     const b = e.currentTarget; if (reloj) return; let s = 60; b.disabled = true; sonar('campana');
     reloj = setInterval(() => { s--; b.textContent = `Silencio… ${s} s`; if (s <= 0) { clearInterval(reloj); reloj = null; b.textContent = 'Un minuto de silencio'; b.disabled = false; sonar('campana', 2); } }, 1000);
   };
-  $('#or-fin', h).onclick = () => { contar('oracion-8'); abrirHoja.cerrar(); celebrar(null); toast('Amén. Gracias por rezar con la comunidad.'); };
+  $('#or-fin', h).onclick = () => { contar('oracion-8'); sumarRezo(); abrirHoja.cerrar(); celebrar(null); toast('Amén. Gracias por rezar con la comunidad.'); };
+}
+/* Pesebre que se arma: una figura por cada día del reto de Navidad; los Reyes llegan el 6 de enero. */
+const FIGURAS = ['el Niño Jesús en el pesebre', 'María', 'José', 'el buey', 'la mula', 'un pastor', 'una oveja', 'el ángel', 'la estrella', 'una pastora', 'un corderito', 'el camino de los Reyes', 'los Reyes Magos'];
+function figurasHasta(fecha) {
+  const p = estado.reto?.pasos; if (!p?.length || !/^navidad/.test(estado.reto.id || '')) return -1;
+  if (estado.config?.modoDemo && fecha >= p[0].fecha) return Math.min(FIGURAS.length - 1, p.filter((x) => x.fecha <= fecha).length - 1);
+  return Math.min(FIGURAS.length - 1, p.filter((x) => x.fecha <= fecha).length - 1);
+}
+function persona(x, y, alto, manto, piel = '#E8C39E', extra = '') {
+  const t = y - alto;
+  return `<g>${extra}<path d="M${x - 11} ${y}L${x + 11} ${y}L${x + 6} ${t + 13}L${x - 6} ${t + 13}Z" fill="${manto}"/><circle cx="${x}" cy="${t + 7}" r="6.5" fill="${piel}"/></g>`;
+}
+function svgPesebre(k) {
+  const fig = [
+    `<path d="M95 70L160 30L225 70" fill="none" stroke="#7A4E2D" stroke-width="7" stroke-linejoin="round"/><rect x="103" y="68" width="6" height="88" fill="#7A4E2D"/><rect x="211" y="68" width="6" height="88" fill="#7A4E2D"/>
+     <path d="M146 140L174 140L170 156L150 156Z" fill="#B07A45"/><path d="M144 140L176 140" stroke="#E0A93B" stroke-width="3"/><ellipse cx="160" cy="137" rx="10" ry="5" fill="#FFF6E0"/><circle cx="153" cy="134" r="4" fill="#E8C39E"/><circle cx="153" cy="134" r="7" fill="none" stroke="#E0A93B" stroke-width="1.5"/>`,
+    persona(136, 156, 40, '#3D6FB6', '#E8C39E', '<circle cx="136" cy="123" r="9" fill="#3D6FB6"/>'),
+    persona(186, 156, 46, '#8A5A2B'),
+    `<ellipse cx="118" cy="146" rx="15" ry="9" fill="#8B5E3C"/><circle cx="104" cy="139" r="6" fill="#8B5E3C"/><path d="M100 133l-4-4M106 133l3-5" stroke="#F3E3BE" stroke-width="2"/>`,
+    `<ellipse cx="203" cy="146" rx="14" ry="8" fill="#9A9A9A"/><circle cx="216" cy="138" r="5.5" fill="#9A9A9A"/><path d="M215 132l1-7M219 133l3-6" stroke="#9A9A9A" stroke-width="2.5"/>`,
+    persona(58, 156, 44, '#6B8E4E', '#E8C39E', '<path d="M70 112L70 156" stroke="#7A4E2D" stroke-width="2.5"/><path d="M70 112c5 0 5 7 0 7" fill="none" stroke="#7A4E2D" stroke-width="2.5"/>'),
+    `<g fill="#F7F3EA" stroke="#CFC6B4"><circle cx="78" cy="150" r="6"/><circle cx="85" cy="147" r="6"/><circle cx="91" cy="151" r="5"/></g><circle cx="94" cy="146" r="3.5" fill="#5B5B5B"/>`,
+    `<g><ellipse cx="58" cy="52" rx="13" ry="6" fill="#FFFFFF" stroke="#E0A93B" transform="rotate(-25 58 52)"/><ellipse cx="82" cy="52" rx="13" ry="6" fill="#FFFFFF" stroke="#E0A93B" transform="rotate(25 82 52)"/></g>` + persona(70, 78, 34, '#FFFFFF', '#E8C39E', '') + '<circle cx="70" cy="45" r="8" fill="none" stroke="#E0A93B" stroke-width="1.5"/>',
+    `<path d="M160 4l4 10 11 1-8 7 3 11-10-6-10 6 3-11-8-7 11-1z" fill="#E0A93B"/><path d="M160 30L160 52" stroke="#E0A93B" stroke-width="1.5" stroke-dasharray="2 3"/>`,
+    persona(28, 156, 38, '#C8304F', '#E8C39E', '<circle cx="28" cy="125" r="8" fill="#C8304F"/>'),
+    `<g fill="#F7F3EA" stroke="#CFC6B4"><circle cx="44" cy="152" r="4.5"/><circle cx="49" cy="150" r="4.5"/></g><circle cx="53" cy="149" r="2.8" fill="#5B5B5B"/>`,
+    `<path d="M236 156C250 140 270 132 320 128" fill="none" stroke="#D8C7A3" stroke-width="6" stroke-linecap="round"/><rect x="300" y="88" width="4" height="40" fill="#7A4E2D"/><path d="M302 88c-10-6-18-2-22 4M302 88c10-6 18-2 22 4M302 88c-4-8-2-14 0-16M302 88c4-8 2-14 0-16" stroke="#4F7A3A" stroke-width="3.5" fill="none" stroke-linecap="round"/>`,
+    [[244, '#6A3D8F'], [266, '#C8304F'], [288, '#2F7A52']].map(([x, c]) => persona(x, 156, 44, c, x === 288 ? '#8D5A3B' : '#E8C39E', `<path d="M${x - 6} ${118}l2 -7 4 5 4 -5 2 7z" fill="#E0A93B"/>`)).join('') + '<rect x="234" y="136" width="8" height="7" rx="1" fill="#E0A93B"/>',
+  ];
+  const orden = [11, 0, 3, 4, 5, 6, 9, 10, 1, 2, 7, 8, 12];
+  return `<svg class="pesebre" viewBox="0 0 320 166" role="img" aria-label="Pesebre con ${k + 1} de ${FIGURAS.length} figuras">
+    <rect x="0" y="156" width="320" height="10" rx="3" fill="#C9B48A"/>
+    ${orden.filter((i) => i <= k).map((i) => `<g class="fig${i === k ? ' nueva' : ''}">${fig[i]}</g>`).join('')}</svg>`;
+}
+const VILLANCICOS = { '2026-12-25': 'Noche de paz', '2026-12-26': 'Los peces en el río', '2026-12-27': 'Campana sobre campana', '2026-12-28': 'El tamborilero', '2026-12-29': 'Adeste fideles (Venid, fieles)', '2026-12-30': 'Ya viene el niñito', '2026-12-31': 'Mi burrito sabanero', '2027-01-01': 'Dime, niño, ¿de quién eres?', '2027-01-02': 'Los pastores a Belén', '2027-01-03': 'Hacia Belén va una burra', '2027-01-04': 'Ángeles cantando están', '2027-01-05': 'Vamos, pastores, vamos', '2027-01-06': 'Ya vienen los Reyes Magos' };
+function angelusOn() { return guardado.leer('uc_angelus', true) !== false; }
+function horaAngelus() { const a = horaBogota(); return a >= 11.75 && a < 13; }
+function bloqueDia(fecha, d, conPregunta) {
+  const esHoy = fecha === hoyISO();
+  const k = figurasHasta(fecha);
+  const vil = VILLANCICOS[fecha];
+  const partes = [];
+  if (esHoy && angelusOn() && horaAngelus()) partes.push(`<button type="button" class="dia-item angelus" id="co-angelus"><span class="di-ico" aria-hidden="true">🔔</span><span><b>Es mediodía: rezamos el Ángelus</b><small>Un minuto con María. Tócalo para rezarlo.</small></span></button>`);
+  if (conPregunta && d?.pregunta) partes.push(`<div class="dia-item"><span class="di-ico" aria-hidden="true">💭</span><span><b>Para llevar hoy contigo</b><small>${esc(d.pregunta)}</small></span></div>`);
+  if (k >= 0 && fecha <= finReto()) partes.push(`<button type="button" class="dia-item" id="co-pesebre"><span class="di-ico" aria-hidden="true">⭐</span><span><b>Nuestro pesebre: hoy ${k === FIGURAS.length - 1 ? 'llegan' : 'llega'} ${esc(FIGURAS[k])}</b><small>${k < FIGURAS.length - 1 ? 'Cada día llega una figura nueva. Míralo en «Reto».' : 'Ya está completo. Míralo en «Reto».'}</small></span></button>`);
+  if (vil) partes.push(`<a class="dia-item" href="https://www.youtube.com/results?search_query=${encodeURIComponent('villancico ' + vil)}" target="_blank" rel="noopener"><span class="di-ico" aria-hidden="true">🎵</span><span><b>Villancico del día: ${esc(vil)}</b><small>Escúchalo en YouTube.</small></span></a>`);
+  return partes.length ? `<section class="dia-extra">${partes.join('')}</section>` : '';
+}
+const ANGELUS = [
+  ['℣.', 'El Ángel del Señor anunció a María.'], ['℟.', 'Y concibió por obra y gracia del Espíritu Santo.'], ['', 'Dios te salve, María…'],
+  ['℣.', 'He aquí la esclava del Señor.'], ['℟.', 'Hágase en mí según tu palabra.'], ['', 'Dios te salve, María…'],
+  ['℣.', 'Y el Verbo se hizo carne.'], ['℟.', 'Y habitó entre nosotros.'], ['', 'Dios te salve, María…'],
+  ['℣.', 'Ruega por nosotros, santa Madre de Dios.'], ['℟.', 'Para que seamos dignos de alcanzar las promesas de nuestro Señor Jesucristo.'],
+  ['', 'Oremos. Derrama, Señor, tu gracia en nuestros corazones, para que, habiendo conocido por el anuncio del Ángel la encarnación de tu Hijo, lleguemos por su pasión y su cruz a la gloria de la resurrección. Por Jesucristo, nuestro Señor. Amén.'],
+];
+function hojaAngelus() {
+  callar(); sonar('campana', 3);
+  const h = abrirHoja(`<div class="oracion"><h2>El Ángelus</h2>
+    <p class="chica">Al mediodía, la Iglesia recuerda que Dios se hizo hombre en el seno de María. En cada «Dios te salve, María…» se reza el Ave María completo.</p>
+    <div class="angelus-texto">${ANGELUS.map(([v, t]) => `<p>${v ? `<b>${v}</b> ` : ''}${esc(t)}</p>`).join('')}</div>
+    <details class="chica"><summary>Ver el Ave María completo</summary><p>${esc(AVE_MARIA)}</p></details>
+    <button class="btn prim ancho" id="an-fin" type="button">Amén</button>
+    <p class="chica" style="text-align:center;margin-top:8px">Puedes quitar este recordatorio en el menú ☰.</p></div>`);
+  $('#an-fin', h).onclick = () => { contar('angelus'); abrirHoja.cerrar(); toast('Amén. Que María te acompañe hoy.'); };
 }
 function bloqueComunidad(fecha) {
   const h = horaComun(); const esHoy = fecha === hoyISO();
   return `<section class="comunidad" id="comunidad" data-fecha="${fecha}">
-    ${esHoy && urlContador() ? `<div class="co-cuenta" id="co-cuenta" data-fecha="${fecha}" hidden></div>` : ''}
+    ${esHoy && urlContador() ? `<div class="co-cuenta" id="co-cuenta" data-fecha="${fecha}" hidden></div><div class="co-rezos" id="co-rezos" data-fecha="${fecha}" hidden></div>` : ''}
     <div class="co-intencion" id="co-intencion" hidden></div>
     ${h != null ? `<div class="co-hora${esHoy && ahoraRezamos() ? ' ahora' : ''}">${esHoy && ahoraRezamos() ? '<b>♥ Ahora estamos rezando juntos.</b>' : `A las <b>${esc(textoHora(h))}</b> rezamos todos juntos.`}${estadoAviso() === 'listo' ? ` <button type="button" class="co-avisar" id="co-avisar">Avisarme a esa hora</button>` : ''}
       <button type="button" class="btn ${esHoy && ahoraRezamos() ? 'prim' : ''} ancho co-rezar" id="co-rezar">Rezar la oración de la comunidad</button></div>` : ''}
@@ -242,7 +328,9 @@ async function conectarComunidad(v, fecha) {
   const sec = $('#comunidad', v); if (!sec) return;
   $('#co-avisar', v)?.addEventListener('click', () => activarAviso(horaComun(), () => { if (estado.tab === 'hoy' && v.isConnected) renderHoy(v, fecha); }));
   $('#co-rezar', v)?.addEventListener('click', hojaOracion);
-  pintarCuenta(fecha);
+  $('#co-angelus', v)?.addEventListener('click', hojaAngelus);
+  $('#co-pesebre', v)?.addEventListener('click', () => irA('reto'));
+  pintarCuenta(fecha); pintarRezos(fecha);
   const it = await intencionDe(fecha); const el = $('#co-intencion', v);
   if (it && el) {
     el.innerHTML = `<div class="co-eti">Intención del Papa para ${esc(it.mes)}</div><b>${esc(it.titulo)}</b><p>${esc(it.texto)}</p>`;
@@ -311,6 +399,16 @@ async function render(extra = {}) {
   if (estado.tab === 'archivo') return renderArchivo(v);
 }
 
+/* Opciones de vista: contraste alto, colores para daltonismo, modo para mayores, ligero en celulares sencillos. */
+function aplicarVista() {
+  const de = document.documentElement;
+  de.dataset.contraste = guardado.leer('uc_contraste', false) ? 'alto' : '';
+  de.dataset.dalton = guardado.leer('uc_dalton', false) ? '1' : '';
+  de.dataset.mayores = guardado.leer('uc_mayores', false) ? '1' : '';
+  const poca = navigator.deviceMemory && navigator.deviceMemory <= 2;
+  de.dataset.ligero = poca ? '1' : '';
+}
+
 /* Sonidos suaves, hechos en el celular (sin archivos ni música con derechos). Se apagan en el menú. */
 let ctxAudio = null;
 const sonidoOn = () => guardado.leer('uc_sonido', true) !== false;
@@ -330,6 +428,40 @@ function sonar(tipo, veces = 1) {
       for (let i = 0; i < veces; i++) [[523, 0.16], [784, 0.07], [1046, 0.05], [1568, 0.02]].forEach(([f, v]) => tono(c, f, t + i * 1.8, v, 3.4));
     } else { tono(c, 659, t, 0.09, 0.6); tono(c, 988, t + 0.12, 0.08, 0.9); if (veces > 1) tono(c, 1319, t + 0.26, 0.07, 1.2); }
   } catch { /* sin sonido */ }
+}
+
+/* Sonido de fondo para el silencio, generado en el celular: lluvia suave o un tono tranquilo. */
+let ambiente = null;
+function ambienteOn(tipo) {
+  ambienteOff();
+  if (!tipo || tipo === 'ninguno') return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    ctxAudio = ctxAudio || new AC(); const c = ctxAudio; c.resume?.();
+    const salida = c.createGain(); salida.gain.setValueAtTime(0.0001, c.currentTime); salida.gain.exponentialRampToValueAtTime(tipo === 'lluvia' ? 0.35 : 0.05, c.currentTime + 2); salida.connect(c.destination);
+    const nodos = [salida];
+    if (tipo === 'lluvia') {
+      const n = c.sampleRate * 3, buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0); let ult = 0;
+      for (let i = 0; i < n; i++) { const b = Math.random() * 2 - 1; ult = (ult + 0.02 * b) / 1.02; d[i] = ult * 3.5; }
+      const src = c.createBufferSource(); src.buffer = buf; src.loop = true;
+      const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1200;
+      src.connect(f).connect(salida); src.start(); nodos.push(src);
+    } else {
+      [[196, 0.6], [294, 0.35], [392, 0.15]].forEach(([fr, v]) => {
+        const o = c.createOscillator(), g2 = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+        o.type = 'sine'; o.frequency.value = fr; g2.gain.value = v;
+        lfo.frequency.value = 0.07 + fr / 5000; lg.gain.value = v * 0.4; lfo.connect(lg).connect(g2.gain);
+        o.connect(g2).connect(salida); o.start(); lfo.start(); nodos.push(o, lfo);
+      });
+    }
+    ambiente = { c, salida, nodos };
+  } catch { ambiente = null; }
+}
+function ambienteOff() {
+  if (!ambiente) return;
+  const { c, salida, nodos } = ambiente; ambiente = null;
+  try { salida.gain.cancelScheduledValues(c.currentTime); salida.gain.setValueAtTime(salida.gain.value || 0.05, c.currentTime); salida.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 1.2); } catch { /* nada */ }
+  setTimeout(() => nodos.forEach((x) => { try { x.stop?.(); x.disconnect(); } catch { /* nada */ } }), 1400);
 }
 
 /* Corazones que salen desde un botón para celebrar. */
@@ -556,22 +688,28 @@ function hojaSilencio() {
     <h2>Un rato de silencio con Dios</h2>
     <p class="chica">Elige cuánto tiempo. Puedes dejar el celular quieto y cerrar los ojos; te aviso al terminar.</p>
     <div class="seg" id="si-min">${[1, 3, 5, 10].map((m) => `<button type="button" data-m="${m}" class="${m === 3 ? 'on' : ''}">${m} min</button>`).join('')}</div>
+    <p class="chica" style="margin:10px 0 4px">Sonido de fondo</p>
+    <div class="seg" id="si-fondo">${[['ninguno', 'Silencio'], ['lluvia', 'Lluvia suave'], ['tono', 'Tono suave']].map(([k, t]) => `<button type="button" data-f="${k}" class="${guardado.leer('uc_ambiente', 'ninguno') === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     <div class="si-reloj"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="si-fondo"/><circle cx="60" cy="60" r="52" class="si-av" id="si-av"/></svg><div class="si-t" id="si-t">3:00</div></div>
     <button class="btn prim ancho" type="button" id="si-go">Empezar</button>
-  </div>`, () => { clearInterval(reloj); try { candado?.release(); } catch { /* nada */ } });
+  </div>`, () => { clearInterval(reloj); ambienteOff(); try { candado?.release(); } catch { /* nada */ } });
+  h.querySelectorAll('[data-f]').forEach((b) => { b.onclick = () => {
+    guardado.escribir('uc_ambiente', b.dataset.f); h.querySelectorAll('[data-f]').forEach((x) => x.classList.toggle('on', x === b));
+    if (reloj) ambienteOn(b.dataset.f);
+  }; });
   let mins = 3; const C = 2 * Math.PI * 52;
   const av = $('#si-av', h); av.style.strokeDasharray = C; av.style.strokeDashoffset = 0;
   const pinta = (ms) => { const sgs = Math.max(0, Math.ceil(ms / 1000)); $('#si-t', h).textContent = `${Math.floor(sgs / 60)}:${String(sgs % 60).padStart(2, '0')}`; av.style.strokeDashoffset = total ? C * (1 - ms / total) : 0; };
   h.querySelectorAll('[data-m]').forEach((b) => { b.onclick = () => { if (reloj) return; mins = Number(b.dataset.m); h.querySelectorAll('[data-m]').forEach((x) => x.classList.toggle('on', x === b)); pinta(mins * 60000); }; });
   $('#si-go', h).onclick = async (e) => {
     const btn = e.currentTarget;
-    if (reloj) { clearInterval(reloj); reloj = null; btn.textContent = 'Empezar'; total = 0; pinta(mins * 60000); return; }
-    total = mins * 60000; fin = Date.now() + total; btn.textContent = 'Terminar antes'; sonar('campana');
+    if (reloj) { clearInterval(reloj); reloj = null; ambienteOff(); btn.textContent = 'Empezar'; total = 0; pinta(mins * 60000); return; }
+    total = mins * 60000; fin = Date.now() + total; btn.textContent = 'Terminar antes'; sonar('campana'); ambienteOn(guardado.leer('uc_ambiente', 'ninguno'));
     try { candado = await navigator.wakeLock?.request('screen'); } catch { /* no disponible */ }
     reloj = setInterval(() => {
       const ms = fin - Date.now(); pinta(ms);
       if (ms <= 0) {
-        clearInterval(reloj); reloj = null; btn.textContent = 'Otra vez'; total = 0;
+        clearInterval(reloj); reloj = null; ambienteOff(); btn.textContent = 'Otra vez'; total = 0;
         if (navigator.vibrate) { try { navigator.vibrate([200, 120, 200]); } catch { /* nada */ } }
         $('#si-t', h).textContent = '♥'; sonar('campana', 3);
         toast('Gracias por este rato con Dios');
@@ -849,6 +987,11 @@ function hojaMas() {
     <div class="seg" id="mn-letra">${LETRAS.map(([t, z]) => `<button type="button" data-z="${z}" class="${z === zoom ? 'on' : ''}">${t}</button>`).join('')}</div>
     <h3>Apariencia</h3>
     <div class="seg" id="mn-tema">${[['auto', 'Automática'], ['claro', 'Clara'], ['oscuro', 'Oscura']].map(([k, t]) => `<button type="button" data-t="${k}" class="${k === tema ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <h3>Más fácil de ver</h3>
+    ${[['uc_mayores', 'Modo para mayores', 'Letra y botones más grandes.'], ['uc_contraste', 'Alto contraste', 'Textos más oscuros y bordes más marcados.'], ['uc_dalton', 'Colores para daltonismo', 'Cambia el rojo por azul, para distinguirlo mejor.']].map(([k, t, s]) => `<label class="opcion"><span><b>${t}</b><small>${s}</small></span><input type="checkbox" data-op="${k}" ${guardado.leer(k, false) ? 'checked' : ''}></label>`).join('')}
+    <h3>Ángelus a las 12 m.</h3>
+    <p class="chica" style="margin-top:0">Al mediodía aparece en «Hoy» la invitación a rezar el Ángelus.</p>
+    <div class="seg" id="mn-angelus">${[[true, 'Sí'], [false, 'No']].map(([k, t]) => `<button type="button" data-ag="${k}" class="${angelusOn() === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     <h3>Sonidos suaves</h3>
     <p class="chica" style="margin-top:0">Una campana al empezar y terminar el silencio y al tocar «Lo hice».</p>
     <div class="seg" id="mn-sonido">${[[true, 'Sí'], [false, 'No']].map(([k, t]) => `<button type="button" data-s="${k}" class="${sonidoOn() === k ? 'on' : ''}">${t}</button>`).join('')}</div>
@@ -877,6 +1020,18 @@ function hojaMas() {
     ${estado.config?.contador ? '<p class="chica">Para saber cuánto se usa la app, se cuentan de forma anónima las visitas y las tarjetas abiertas, sin cookies ni datos personales.</p>' : ''}
     ${estado.config?.grupo ? `<p class="chica">Tu comunidad en unicordis: <b>${esc(estado.config.grupo)}</b></p>` : ''}`, () => { if (estado.sinRender) { estado.sinRender = false; return; } if (estado.tab === 'hoy') render(); });
   $('#mn-nombre', h).oninput = (e) => guardado.escribir('uc_nombre', e.target.value.trim());
+  h.querySelectorAll('[data-op]').forEach((cb) => { cb.onchange = () => {
+    guardado.escribir(cb.dataset.op, cb.checked);
+    if (cb.dataset.op === 'uc_mayores') {
+      const z = cb.checked ? 1.3 : 1; guardado.escribir('uc_letra', z); document.documentElement.style.setProperty('--zoom', z);
+      h.querySelectorAll('[data-z]').forEach((x) => x.classList.toggle('on', Number(x.dataset.z) === z));
+    }
+    aplicarVista();
+  }; });
+  h.querySelectorAll('[data-ag]').forEach((b) => { b.onclick = () => {
+    guardado.escribir('uc_angelus', b.dataset.ag === 'true');
+    h.querySelectorAll('[data-ag]').forEach((x) => x.classList.toggle('on', x === b));
+  }; });
   h.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => {
     guardado.escribir('uc_sonido', b.dataset.s === 'true');
     h.querySelectorAll('[data-s]').forEach((x) => x.classList.toggle('on', x === b));
@@ -991,6 +1146,7 @@ async function renderHoy(v, fecha, origen = null, abrir = false) {
       ${COLORES[d.color] ? `<button class="btn" type="button" id="color">Color ${esc(COLORES[d.color].nombre.toLowerCase())} ⓘ</button>` : ''}
     </div>
     ${bloqueComunidad(fecha)}
+    ${bloqueDia(fecha, d, true)}
     <button class="silencio-btn" type="button" id="silencio">⏱ Un rato de silencio con Dios</button>
     ${navHtml}
     ${bloqueInstalar()}`;
@@ -1041,6 +1197,7 @@ async function renderHoy(v, fecha, origen = null, abrir = false) {
       ${estado.config?.reportes ? '<button type="button" class="rep-tarjeta" id="rep-tarjeta">¿Ves un error en esta tarjeta? Avísanos</button>' : ''}
     </article>
     ${bloqueComunidad(fecha)}
+    ${bloqueDia(fecha, d, false)}
     <button class="silencio-btn" type="button" id="silencio">⏱ Un rato de silencio con Dios</button>
     ${navHtml}
     ${bloqueInstalar()}`;
@@ -1121,7 +1278,7 @@ function abrirHistoria(d, fecha, alCerrar, inicio = 0) {
     () => `<div class="hz-centro"><p class="hz-eti">La Palabra</p>
       <blockquote class="hz-cita">«${esc(d.cita?.texto)}»</blockquote>
       <p class="hz-ref">${esc(d.cita?.ref)}${biblia}</p>
-      ${d.audio ? '<button type="button" class="hz-boton" id="hz-play">▶ Escuchar la reflexión</button>' : VOZ_OK ? '<button type="button" class="hz-boton" id="hz-voz">🔊 Escuchar la tarjeta</button>' : ''}</div>`,
+      ${d.audio ? '<button type="button" class="hz-boton" id="hz-play">▶ Escuchar la reflexión</button>' : VOZ_OK ? `<div class="voz-caja"><button type="button" class="hz-boton" id="hz-voz">🔊 Escuchar la tarjeta</button>${controlesVoz()}</div>` : ''}</div>`,
     () => `<div class="hz-centro"><p class="hz-eti">Para pensar</p>
       <p class="hz-texto">${esc(d.reflexion)}</p>
       ${d.catecismo ? `<button type="button" class="hz-enlace" id="hz-cec">Para profundizar: ${esc(d.catecismo)}</button>` : ''}</div>`,
@@ -1212,7 +1369,7 @@ function abrirHistoria(d, fecha, alCerrar, inicio = 0) {
     if (!silencio && alCerrar) alCerrar();
   }
   zona.addEventListener('click', (e) => {
-    if (e.target.closest('button, a, textarea, input, label, select')) return;
+    if (e.target.closest('button, a, textarea, input, label, select, .voz-ctl')) return;
     if (String(window.getSelection?.() || '')) return;
     if (e.clientX < innerWidth * 0.3) ir(k - 1); else ir(k + 1);
   });
@@ -1256,7 +1413,7 @@ function conectarProxima(v, fecha, prox) {
 }
 
 const VOZ_OK = typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
-function callar() { if (VOZ_OK) { try { speechSynthesis.cancel(); } catch { /* nada */ } } }
+function callar() { if (VOZ_OK) { lector.activo = false; lector.pausado = false; try { speechSynthesis.cancel(); } catch { /* nada */ } if (typeof pintarLector === 'function') pintarLector(); } }
 function vozEspanol() {
   if (!VOZ_OK) return null;
   const vs = speechSynthesis.getVoices().filter((x) => /^es/i.test(x.lang));
@@ -1264,22 +1421,58 @@ function vozEspanol() {
 }
 function bloqueVoz(d) {
   if (d.audio || !VOZ_OK) return '';
-  return `<button class="voz-btn" type="button" id="voz" aria-label="Escuchar la tarjeta"><span class="ico">🔊</span><span><b>Escuchar la tarjeta</b><small>Con la voz de tu celular</small></span></button>`;
+  return `<div class="voz-caja"><button class="voz-btn" type="button" id="voz" aria-label="Escuchar la tarjeta"><span class="ico">🔊</span><span><b>Escuchar la tarjeta</b><small>Con la voz de tu celular</small></span></button>${controlesVoz()}</div>`;
+}
+const VELOCIDADES = [[0.8, 'Lenta'], [0.95, 'Normal'], [1.15, 'Rápida']];
+const lector = { frases: [], i: 0, activo: false, pausado: false, boton: null };
+function textoVoz(d) {
+  const punto = (t) => { t = String(t || '').trim(); return !t ? '' : /[.?!…]$/.test(t) ? t : t + '.'; };
+  return [punto(d.titulo), punto(d.cita?.texto), punto(d.cita?.ref), 'Para pensar.', punto(d.reflexion), 'Pregunta del día.', punto(d.pregunta), 'Hoy hago esto.', punto(d.accion)]
+    .filter(Boolean).join(' ').replace(/(\d+),(\d+)/g, '$1, $2');
+}
+function decirFrase() {
+  if (!lector.activo || lector.pausado) return;
+  if (lector.i >= lector.frases.length) { pararLector(); return; }
+  const u = new SpeechSynthesisUtterance(lector.frases[lector.i]);
+  u.lang = 'es-CO'; u.rate = guardado.leer('uc_voz_vel', 0.95);
+  const voz = vozEspanol(); if (voz) u.voice = voz;
+  u.onend = () => { if (!lector.activo || lector.pausado) return; lector.i++; decirFrase(); };
+  u.onerror = () => { if (lector.pausado) return; pararLector(); };
+  speechSynthesis.speak(u);
+}
+function pintarLector() {
+  document.querySelectorAll('.voz-ctl').forEach((c) => {
+    c.hidden = !lector.activo;
+    const p = c.querySelector('[data-vp]'); if (p) p.textContent = lector.pausado ? '▶ Seguir' : '❚❚ Pausa';
+  });
+  if (lector.boton) lector.boton.classList.toggle('on', lector.activo);
+}
+function pararLector() { lector.activo = false; lector.pausado = false; try { speechSynthesis.cancel(); } catch { /* nada */ } pintarLector(); }
+function controlesVoz() {
+  const vel = guardado.leer('uc_voz_vel', 0.95);
+  return `<div class="voz-ctl" hidden><button type="button" class="btn" data-vp>❚❚ Pausa</button>
+    <div class="seg voz-vel">${VELOCIDADES.map(([v, t]) => `<button type="button" data-vv="${v}" class="${v === vel ? 'on' : ''}">${t}</button>`).join('')}</div></div>`;
 }
 function conectarVoz(d, b = $('#voz')) {
   if (!b) return;
+  const ctl = b.parentElement?.querySelector('.voz-ctl');
   b.onclick = () => {
-    if (speechSynthesis.speaking) { callar(); b.classList.remove('on'); return; }
-    const punto = (t) => { t = String(t || '').trim(); return !t ? '' : /[.?!…]$/.test(t) ? t : t + '.'; };
-    const texto = [punto(d.titulo), punto(d.cita?.texto), punto(d.cita?.ref), 'Para pensar.', punto(d.reflexion), 'Pregunta del día.', punto(d.pregunta), 'Hoy hago esto.', punto(d.accion)]
-      .filter(Boolean).join(' ').replace(/(\d+),(\d+)/g, '$1, $2');
-    const u = new SpeechSynthesisUtterance(texto);
-    u.lang = 'es-CO'; u.rate = 0.95;
-    const voz = vozEspanol(); if (voz) u.voice = voz;
-    u.onend = u.onerror = () => b.classList.remove('on');
-    b.classList.add('on');
-    speechSynthesis.speak(u);
+    if (lector.activo && lector.boton === b) { pararLector(); return; }
+    pararLector();
+    lector.frases = textoVoz(d).match(/[^.?!…]+[.?!…]+/g) || [textoVoz(d)];
+    lector.i = 0; lector.activo = true; lector.pausado = false; lector.boton = b;
+    pintarLector(); decirFrase();
   };
+  if (!ctl) return;
+  ctl.querySelector('[data-vp]').onclick = () => {
+    if (!lector.activo) return;
+    if (lector.pausado) { lector.pausado = false; pintarLector(); decirFrase(); }
+    else { lector.pausado = true; try { speechSynthesis.cancel(); } catch { /* nada */ } pintarLector(); }
+  };
+  ctl.querySelectorAll('[data-vv]').forEach((x) => { x.onclick = () => {
+    guardado.escribir('uc_voz_vel', Number(x.dataset.vv)); ctl.querySelectorAll('[data-vv]').forEach((y) => y.classList.toggle('on', y === x));
+    if (lector.activo && !lector.pausado) { try { speechSynthesis.cancel(); } catch { /* nada */ } setTimeout(decirFrase, 60); }
+  }; });
 }
 function bloqueAudio(d) {
   if (!d.audio) return bloqueVoz(d);
@@ -1408,6 +1601,8 @@ async function renderReto(v, irAHoy = false, listaAbierta = false) {
     </div>
     ${finReto() < hoy && !estado.config?.modoDemo ? `<p class="chica reto-fin">Este reto terminó el ${esc(fechaLarga(finReto()))}. Las tarjetas de cada día siguen en «Hoy».</p>` : ''}
     ${r.estado !== 'aprobado' ? '<span class="borrador">Borrador · pendiente de aprobación</span>' : ''}
+    ${figurasHasta(hoy) >= 0 ? `<section class="pesebre-caja"><h3>Nuestro pesebre</h3>${svgPesebre(figurasHasta(hoy))}
+      <p class="chica">${hoy > finReto() ? 'El pesebre quedó completo el día de Reyes.' : figurasHasta(hoy) < FIGURAS.length - 1 ? `Hoy llegó ${esc(FIGURAS[figurasHasta(hoy)])}. Cada día llega una figura nueva, y el 6 de enero llegan los Reyes.` : 'Hoy llegaron los Reyes Magos: el pesebre está completo.'}</p></section>` : ''}
     ${caminoReto(r, hechos, hoy)}
     ${n === total ? `<div class="logro"><b>¡Completaste el reto!</b>Hiciste los ${total} pasos. Que esta Navidad te deje un solo corazón con tu comunidad.
       <button class="btn prim ancho" type="button" id="logro">Compartir mi logro</button></div>` : ''}
@@ -1596,7 +1791,7 @@ window.addEventListener('appinstalled', () => { $('#instalar-caja')?.remove(); $
 
 /* ---------- arranque ---------- */
 async function iniciar() {
-  aplicarTema();
+  aplicarTema(); aplicarVista();
   matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', aplicarTema);
   try { estado.config = await json('contenido/config.json'); } catch { estado.config = {}; }
   try { estado.indice = (await json('contenido/indice.json')).dias || []; } catch { estado.indice = []; }

@@ -570,3 +570,46 @@ body.con-historia { overflow: hidden; }
 .oracion .or-pasos { padding-left: 20px; margin: 10px 0 14px; }
 .oracion .or-pasos li { margin-bottom: 10px; line-height: 1.5; }
 .oracion .or-texto { display: block; margin-top: 4px; font-style: italic; }
+
+/* Día: Ángelus, pregunta, pesebre, villancico */
+.dia-extra { display: grid; gap: 8px; margin-top: 12px; }
+.dia-item { display: flex; gap: 12px; align-items: flex-start; text-align: left; width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; color: var(--ink); font: inherit; text-decoration: none; cursor: pointer; }
+div.dia-item { cursor: default; }
+.dia-item b { display: block; font-size: 14px; }
+.dia-item small { display: block; font-size: 14px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+.di-ico { font-size: 20px; line-height: 1.2; }
+.dia-item.angelus { border: 2px solid var(--gold); background: var(--soft); }
+.angelus-texto p { margin: 0 0 6px; line-height: 1.5; }
+.co-rezos { font-size: 14px; text-align: center; color: var(--ink); }
+.co-invitar { margin: 8px auto 0; display: block; border: 1px solid var(--gold); background: none; color: var(--ink); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.pesebre-caja { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; margin: 12px 0; }
+.pesebre-caja h3 { margin: 0 0 6px; }
+.pesebre { width: 100%; height: auto; display: block; background: linear-gradient(#1C2B45, #33466B 70%); border-radius: 12px; }
+.pesebre .fig.nueva { animation: prende .9s ease-out; transform-box: fill-box; transform-origin: center bottom; }
+@media (prefers-reduced-motion: reduce) { .pesebre .fig.nueva { animation: none; } }
+/* Lectura en voz alta: pausa y velocidad */
+.voz-caja { display: grid; gap: 8px; }
+.voz-ctl { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.voz-ctl[hidden] { display: none; }
+.voz-ctl .btn { margin: 0; }
+.voz-vel { flex: 1; min-width: 180px; }
+/* Opciones del menú */
+.opcion { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.opcion b { display: block; font-size: 15px; }
+.opcion small { display: block; font-size: 13px; color: var(--muted); }
+.opcion input { width: 24px; height: 24px; flex: none; accent-color: var(--prim); }
+/* Alto contraste */
+html[data-contraste="alto"] { --muted: #2B3340; --line: #6B7380; }
+html[data-contraste="alto"][data-tema="oscuro"], html[data-contraste="alto"] body.oscuro { --muted: #E6E1D8; --line: #8C95A3; }
+@media (prefers-color-scheme: dark) { html[data-contraste="alto"]:not([data-tema="claro"]) { --muted: #E6E1D8; --line: #8C95A3; } }
+html[data-contraste="alto"] .btn, html[data-contraste="alto"] .dia-item, html[data-contraste="alto"] .comunidad { border-width: 2px; }
+/* Colores para daltonismo (paleta Okabe-Ito) */
+html[data-dalton="1"] { --red: #0072B2; --wine: #0072B2; --acento: #0072B2; --gold: #E69F00; }
+@media (prefers-color-scheme: dark) { html[data-dalton="1"]:not([data-tema="claro"]) { --acento: #56B4E9; } }
+html[data-dalton="1"][data-tema="oscuro"] { --acento: #56B4E9; }
+/* Modo para mayores */
+html[data-mayores="1"] .btn, html[data-mayores="1"] .po-empezar, html[data-mayores="1"] .hecho-btn { min-height: 52px; font-size: 1.08em; }
+html[data-mayores="1"] .chica, html[data-mayores="1"] .dia-item small { font-size: 15px; }
+html[data-mayores="1"] .tabs button { font-size: 14px; padding: 10px 0 12px; }
+/* Celulares con poca memoria: sin animaciones ni sombras pesadas */
+html[data-ligero="1"] *, html[data-ligero="1"] *::before { animation: none !important; transition: none !important; box-shadow: none !important; filter: none !important; }
