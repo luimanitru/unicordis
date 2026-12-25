@@ -69,7 +69,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '28';
+const APP_VERSION = '29';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -781,6 +781,7 @@ function hojaMas() {
     <p class="chica">Cuéntanos con confianza: así la app mejora para todos. No hace falta tu nombre.</p>
     <div class="fila"><button class="btn" id="mn-error" type="button">Reportar un error</button><button class="btn" id="mn-idea" type="button">Dar una sugerencia</button></div>` : ''}
     <h3>Ayuda</h3>
+    ${puedeInstalar() ? '<button class="btn prim ancho" id="mn-instalar" type="button" style="margin:0 0 8px">Instalar la app en este celular</button>' : ''}
     <button class="btn ancho" id="mn-como" type="button" style="margin-top:0">Repetir el recorrido guiado</button>
     <p class="chica" style="margin-top:10px">Dentro de la tarjeta, toca a la derecha para avanzar y a la izquierda para volver. En la portada, desliza hacia los lados para cambiar de día. En el reto, toca una parada del camino para abrir su tarjeta.</p>
     <h3>Tu progreso</h3>
@@ -818,6 +819,7 @@ function hojaMas() {
   $('#mn-progreso2', h).onclick = () => { estado.sinRender = true; abrirHoja.cerrar(); hojaProgreso(); };
   navigator.storage?.persisted?.().then((si) => { const e = $('#mn-persist', h); if (e) e.textContent = si ? ' (y en este navegador ya está protegido ✓)' : ''; }).catch(() => {});
   $('#mn-como', h).onclick = () => { estado.sinRender = true; abrirHoja.cerrar(); iniciarRecorrido(); };
+  $('#mn-instalar', h)?.addEventListener('click', () => { estado.sinRender = true; abrirHoja.cerrar(); hojaInstalar(); });
 }
 
 /* ---------- HOY: tarjeta del día ---------- */
@@ -1469,17 +1471,19 @@ const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 const instalada = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 /* Instalar la app: arriba en «Hoy», mientras no esté instalada (solo en celular). «Ahora no» la oculta 3 días. */
 const esAndroid = /Android/i.test(navigator.userAgent);
-function cajaInstalar() {
-  if (instalada() || enOtraApp || !(esIOS || esAndroid)) return '';
-  const luego = guardado.leer('uc_instalar_luego', '');
-  if (luego && diasEntre(luego, hoyISO()) < 3) return '';
+const ICONO_INSTALAR = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7"/><path d="M9 11l3 3 3-3"/><path d="M10.5 18.5h3"/></svg>';
+const puedeInstalar = () => !instalada() && !enOtraApp && (esIOS || esAndroid);
+function cajaInstalar(completa) {
+  if (!puedeInstalar()) return '';
+  // Tras «Ahora no» queda una línea pequeña que vuelve a abrir el recuadro.
+  if (!completa && guardado.leer('uc_instalar_luego', '')) return `<button class="in-linea" id="instalar-abrir" type="button"><span class="in-ico chico" aria-hidden="true">${ICONO_INSTALAR}</span>Instalar la app <span class="in-mas">Ver por qué y cómo</span></button>`;
   const como = esIOS
     ? 'En Safari toca Compartir (el cuadro con la flecha hacia arriba), luego «Agregar a pantalla de inicio» y «Agregar». En iPhone, los avisos diarios solo funcionan así. Si ya empezaste aquí, guarda tu avance en el menú ☰ «Tu progreso» y recupéralo en la app instalada.'
     : estado.instalar
       ? 'Es un momento: toca el botón y luego «Instalar».'
       : 'En Chrome toca los tres puntos ⋮ de arriba a la derecha y luego «Agregar a la pantalla principal» o «Instalar app».';
   return `<div class="aviso instalar" id="instalar-caja" role="region" aria-label="Instalar unicordis">
-    <div class="in-cab"><span class="in-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7"/><path d="M9 11l3 3 3-3"/><path d="M10.5 18.5h3"/></svg></span>
+    <div class="in-cab"><span class="in-ico" aria-hidden="true">${ICONO_INSTALAR}</span>
     <b>Instala unicordis: es lo mejor</b></div>
     <ul class="in-por">
       <li>La abres con un toque desde su ícono, sin buscar el enlace.</li>
@@ -1496,13 +1500,18 @@ function conectarInstalar(v) {
     ev.prompt(); const r = await ev.userChoice; estado.instalar = null;
     if (r?.outcome === 'accepted') { $('#instalar-caja')?.remove(); contar('app-instalada'); } else { const c = $('#instalar-caja'); if (c) { c.outerHTML = cajaInstalar(); conectarInstalar(document); } }
   });
-  $('#instalar-luego', v)?.addEventListener('click', () => { guardado.escribir('uc_instalar_luego', hoyISO()); $('#instalar-caja')?.remove(); });
+  $('#instalar-luego', v)?.addEventListener('click', () => { guardado.escribir('uc_instalar_luego', hoyISO()); const c = $('#instalar-caja'); if (c) { c.outerHTML = cajaInstalar(); conectarInstalar(document); } });
+  $('#instalar-abrir', v)?.addEventListener('click', () => { guardado.escribir('uc_instalar_luego', ''); const c = $('#instalar-abrir'); if (c) { c.outerHTML = cajaInstalar(true); conectarInstalar(document); } });
 }
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault(); estado.instalar = e;
   const c = $('#instalar-caja'); if (c) { c.outerHTML = cajaInstalar(); conectarInstalar(document); }
 });
-window.addEventListener('appinstalled', () => { $('#instalar-caja')?.remove(); });
+function hojaInstalar() {
+  const h = abrirHoja(cajaInstalar(true).replace(/<button class="btn" id="instalar-luego"[^>]*>Ahora no<\/button>/, ''), () => { if (estado.tab === 'hoy') render(); });
+  conectarInstalar(h);
+}
+window.addEventListener('appinstalled', () => { $('#instalar-caja')?.remove(); $('#instalar-abrir')?.remove(); });
 
 /* ---------- arranque ---------- */
 async function iniciar() {

@@ -270,6 +270,11 @@ p.sub { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
 .in-por li { margin-bottom: 3px; }
 .in-como { margin: 6px 0 0; font-size: 14px; }
 .in-como b { display: inline; }
+.in-ico.chico { width: 30px; height: 30px; }
+.in-ico.chico svg { width: 19px; height: 19px; }
+.in-linea { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--gold); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; font-weight: 600; font-size: 15px; text-align: left; cursor: pointer; }
+.in-mas { margin-left: auto; font-weight: 400; font-size: 13px; color: var(--muted); text-decoration: underline; }
+#hoja #instalar-caja { margin: 8px 0 0; box-shadow: none; }
 
 /* ---------- barra de pestañas ---------- */
 .tabs {
