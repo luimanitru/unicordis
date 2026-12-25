@@ -1,5 +1,5 @@
-/* unicordis · app para grupos católicos: un rato diario con la Palabra para vivir con un solo corazón (PWA estática, sin servidor).
-   El grupo se configura en contenido/config.json.
+/* unicordis · app para comunidades católicas: un rato diario con la Palabra para vivir con un solo corazón (PWA estática, sin servidor).
+   La comunidad se configura en contenido/config.json.
    Contenido: contenido/*.json. Datos de cada persona: solo en su celular (localStorage). */
 'use strict';
 
@@ -69,7 +69,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '21';
+const APP_VERSION = '22';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -136,9 +136,69 @@ function estaHecho(fecha) {
 function marcarHecho(fecha, si) {
   const p = pasoDe(fecha);
   if (si && !estaHecho(fecha)) contar('lo-hice');
+  if (si) sumarCuenta(fecha);
   if (p) { const h = retoHechos(); h[p.n] = si; guardado.escribir('uc_reto_' + estado.reto.id, h); }
   else { const h = guardado.leer('uc_hechos', {}); h[fecha] = si; guardado.escribir('uc_hechos', h); }
   if (si) setTimeout(ofrecerAviso, 2200);
+}
+/* ---------- En comunidad: hora común, intención del Papa y contador anónimo del día ---------- */
+const NOMBRE_MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+function horaComun() { const h = estado.config?.horaComun; return HORAS.includes(h) ? h : null; }
+async function intencionDe(fecha) {
+  if (estado.intenciones === undefined) { try { estado.intenciones = await json('contenido/intenciones.json'); } catch { estado.intenciones = null; } }
+  const m = estado.intenciones?.meses?.[fecha.slice(0, 7)];
+  return m ? { ...m, mes: NOMBRE_MES[Number(fecha.slice(5, 7)) - 1] } : null;
+}
+function urlContador() {
+  const f = estado.config?.avisos?.firebase;
+  if (!estado.config?.contadorComunidad || !f?.projectId || !f?.apiKey || estado.config?.modoDemo) return null;
+  return { base: `https://firestore.googleapis.com/v1/projects/${f.projectId}/databases/(default)/documents`, doc: `projects/${f.projectId}/databases/(default)/documents/hechos/`, key: f.apiKey };
+}
+async function leerCuenta(fecha) {
+  const u = urlContador(); if (!u) return null;
+  try {
+    const r = await fetch(`${u.base}/hechos/${fecha}?key=${u.key}`);
+    if (r.status === 404) return 0;
+    if (!r.ok) return null;
+    return Number((await r.json()).fields?.n?.integerValue || 0);
+  } catch { return null; }
+}
+async function sumarCuenta(fecha) {
+  const u = urlContador(); if (!u || fecha !== hoyISO()) return;
+  const ya = guardado.leer('uc_contado', {}); if (ya[fecha]) return;
+  try {
+    const r = await fetch(`${u.base}:commit?key=${u.key}`, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ writes: [{ transform: { document: u.doc + fecha, fieldTransforms: [{ fieldPath: 'n', increment: { integerValue: '1' } }] } }] }) });
+    if (r.ok) { ya[fecha] = true; guardado.escribir('uc_contado', ya); pintarCuenta(fecha); }
+  } catch { /* sin conexión: se intenta la próxima vez que marque */ }
+}
+function textoCuenta(n) {
+  if (n === 0) return 'Todavía nadie de la comunidad ha hecho el paso de hoy. ¿Empiezas tú?';
+  return `${n} ${n === 1 ? 'persona de la comunidad ya hizo' : 'personas de la comunidad ya hicieron'} el paso de hoy`;
+}
+async function pintarCuenta(fecha) {
+  const el = document.getElementById('co-cuenta'); if (!el || el.dataset.fecha !== fecha) return;
+  const n = await leerCuenta(fecha);
+  if (n == null) { el.hidden = true; return; }
+  el.textContent = '♥ ' + textoCuenta(n); el.hidden = false;
+}
+function bloqueComunidad(fecha) {
+  const h = horaComun(); const esHoy = fecha === hoyISO();
+  return `<section class="comunidad" id="comunidad" data-fecha="${fecha}">
+    ${esHoy && urlContador() ? `<div class="co-cuenta" id="co-cuenta" data-fecha="${fecha}" hidden></div>` : ''}
+    <div class="co-intencion" id="co-intencion" hidden></div>
+    ${h != null ? `<div class="co-hora">A las <b>${esc(textoHora(h))}</b> rezamos todos juntos.${estadoAviso() === 'listo' ? ` <button type="button" class="co-avisar" id="co-avisar">Avisarme a esa hora</button>` : ''}</div>` : ''}
+  </section>`;
+}
+async function conectarComunidad(v, fecha) {
+  const sec = $('#comunidad', v); if (!sec) return;
+  $('#co-avisar', v)?.addEventListener('click', () => activarAviso(horaComun(), () => { if (estado.tab === 'hoy' && v.isConnected) renderHoy(v, fecha); }));
+  pintarCuenta(fecha);
+  const it = await intencionDe(fecha); const el = $('#co-intencion', v);
+  if (it && el) {
+    el.innerHTML = `<div class="co-eti">Intención del Papa para ${esc(it.mes)}</div><b>${esc(it.titulo)}</b><p>${esc(it.texto)}</p>`;
+    el.hidden = false;
+  }
 }
 function avanceReto() {
   const r = estado.reto; if (!r) return null;
@@ -257,7 +317,7 @@ function hojaBienvenida() {
   const h = abrirHoja(`<div class="bienvenida">
     <img class="logo-g" src="${temaOscuro() ? 'icons/logo-oscuro.svg' : 'icons/logo.svg'}" alt="unicordis">
     <h2>Te damos la bienvenida</h2>
-    <p class="chica">Una app para grupos católicos: un rato corto cada día con la Palabra para vivir con un solo corazón, en sintonía con tu grupo${estado.config?.grupo ? `, <b>${esc(estado.config.grupo)}</b>` : ''}.</p>
+    <p class="chica">Una app para que tu comunidad${estado.config?.grupo ? `, <b>${esc(estado.config.grupo)}</b>,` : ''} viva cada día con la Palabra y con un solo corazón: todos abren la misma tarjeta y a las ${esc(textoHora(horaComun() ?? 20))} rezan juntos.</p>
     ${textoRetoBienvenida()}
     ${COMO}
     <label for="bv-nombre">¿Cómo quieres que te salude? (opcional)</label>
@@ -319,6 +379,7 @@ const PASOS_TOUR = [
   { sel: '#hz-hecho', t: 'Lo hice', x: 'Cuando cumplas la acción del día, toca este botón. Así sumas un paso del reto.', antes: 'h4' },
   { sel: '#hz-lect', t: 'Lecturas de la misa', x: 'Este botón abre las lecturas completas del día.', antes: 'h4' },
   { sel: '#ver-pagina', t: 'Toda la tarjeta en una página', x: 'Si prefieres leer de corrido, ábrela aquí. También puedes compartirla como imagen o guardarla.' },
+  { sel: '#comunidad', t: 'En comunidad', x: 'Aquí ves cuántos de la comunidad ya hicieron el paso de hoy, la intención del Papa para este mes y la hora en que rezamos todos juntos.' },
   { sel: '#silencio', t: 'Un rato de silencio', x: 'Un temporizador para orar unos minutos sin distracciones.' },
   { sel: '#racha', t: 'Tu racha', x: 'Cuenta los días seguidos que entras. Al llegar a 3, 7 y 14 días hay sorpresa.' },
   { sel: '.mi-camino', t: 'Tu camino de Navidad', x: 'Una parada por cada día del reto. Las doradas ya las hiciste; toca cualquiera para abrir su tarjeta.', antes: 'reto' },
@@ -523,12 +584,13 @@ function descargarIcs(hora) {
 }
 const textoHora = (h) => (h <= 12 ? h + ':00 ' + (h < 12 ? 'a. m.' : 'm.') : (h - 12) + ':00 p. m.');
 function selectorHora(id, hora) {
-  return `<select id="${id}" aria-label="Hora del recordatorio">${HORAS.map((h) => `<option value="${h}" ${h === hora ? 'selected' : ''}>A las ${textoHora(h)}</option>`).join('')}</select>`;
+  return `<select id="${id}" aria-label="Hora del recordatorio">${HORAS.map((h) => `<option value="${h}" ${h === hora ? 'selected' : ''}>A las ${textoHora(h)}${h === horaComun() ? ' (hora de la comunidad)' : ''}</option>`).join('')}</select>`;
 }
 function bloqueRecordatorio() {
-  const hora = guardado.leer('uc_hora', 20);
+  const hora = guardado.leer('uc_hora', horaComun() ?? 20);
   const conAviso = avisosDisponibles();
   return `<h3>Recordatorio diario</h3>
+    ${horaComun() != null ? `<p class="chica">La comunidad reza junta a las <b>${esc(textoHora(horaComun()))}</b>. Te sugerimos esa hora.</p>` : ''}
     <p class="chica">${conAviso ? 'Elige la hora y toca «Avisarme en el celular». El navegador te preguntará si permites notificaciones: toca «Permitir». Desde ahí te llega un aviso cada día a esa hora.' : 'Pon un aviso en tu calendario para leer la tarjeta cada día.'}</p>
     ${selectorHora('rc-hora', hora)}
     ${conAviso ? '<div id="rc-aviso" class="rc-aviso"></div><p class="chica" style="margin-top:12px">O ponlo en tu calendario:</p>' : ''}
@@ -682,9 +744,9 @@ function hojaRecordatorio() { const h = abrirHoja(bloqueRecordatorio().replace('
 async function compartirApp() {
   contar('invitar');
   const url = urlApp();
-  const texto = `Te invito a unicordis. ${estado.config?.grupo ? 'En ' + estado.config.grupo : 'En el grupo'} la usamos para vivir cada día en sintonía, con un solo corazón: ${url}`;
+  const texto = `Te invito a unicordis. ${estado.config?.grupo ? 'En ' + estado.config.grupo : 'En la comunidad'} la usamos para vivir cada día en sintonía, con un solo corazón: ${url}`;
   if (navigator.share) { try { await navigator.share({ text: texto }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
-  try { await navigator.clipboard.writeText(texto); toast('Enlace copiado. Pégalo en el chat del grupo.'); } catch { toast(url); }
+  try { await navigator.clipboard.writeText(texto); toast('Enlace copiado. Pégalo en el chat de la comunidad.'); } catch { toast(url); }
 }
 
 function hojaMas() {
@@ -708,18 +770,18 @@ function hojaMas() {
     <h3>Tu progreso</h3>
     <p class="chica">Guarda una copia de tu avance para no perderlo si cambias de celular.</p>
     <button class="btn ancho" id="mn-progreso" type="button" style="margin-top:0">Guardar o recuperar mi progreso</button>
-    <h3>Invita a alguien del grupo</h3>
+    <h3>Invita a alguien de la comunidad</h3>
     <img class="qr" src="icons/qr.svg" alt="Código QR con el enlace de unicordis">
     <p class="chica" style="text-align:center">Que lo escaneen con la cámara del celular.</p>
     <button class="btn ancho" id="mn-compartir" type="button">Compartir el enlace</button>
     <h3>Acerca de unicordis</h3>
-    <p class="chica">unicordis es una app para grupos católicos: cada día una tarjeta con la Palabra, una pregunta y una acción, para que el grupo permanezca en sintonía, con un solo corazón. Cada grupo puede tener su propio reto, su agenda y sus tarjetas.</p>
+    <p class="chica">unicordis es una app para comunidades católicas. Su sentido está en su nombre: ayudarnos a tener un solo corazón (Hch 4,32). Cada día todos abrimos la misma tarjeta con la Palabra, una pregunta y una acción; a la misma hora rezamos juntos por la intención del Papa, y un contador sin nombres muestra cuántos de la comunidad hicieron el paso del día. Cada comunidad puede tener su propio reto, su agenda y sus tarjetas.</p>
     <p class="chica">Las citas bíblicas de las tarjetas son de la ${esc(fuente)}. El botón de lecturas abre las lecturas del día en la página en español de la Conferencia de Obispos Católicos de Estados Unidos, que siguen el mismo calendario que Colombia en estas fechas.</p>
     <p class="chica">Tus respuestas, tu racha y lo que marcas se guardan solo en este celular. Nadie más los ve. La app le pide al navegador que no los borre por su cuenta<span id="mn-persist"></span>, pero se pierden si borras los datos del navegador o cambias de celular. Para no perderlos, guarda una copia de tu progreso y recupérala cuando la necesites.</p>
     <button class="btn ancho" id="mn-progreso2" type="button">Guardar o recuperar mi progreso</button>
     ${avisosDisponibles() ? '<p class="chica">Si activas el aviso diario, en Firebase (de Google) se guardan solo el identificador de avisos de este celular y la hora que elegiste, para poder enviarte el aviso. Si lo desactivas, se borran.</p>' : ''}
     ${estado.config?.contador ? '<p class="chica">Para saber cuánto se usa la app, se cuentan de forma anónima las visitas y las tarjetas abiertas, sin cookies ni datos personales.</p>' : ''}
-    ${estado.config?.grupo ? `<p class="chica">Tu grupo en unicordis: <b>${esc(estado.config.grupo)}</b></p>` : ''}`, () => { if (estado.sinRender) { estado.sinRender = false; return; } if (estado.tab === 'hoy') render(); });
+    ${estado.config?.grupo ? `<p class="chica">Tu comunidad en unicordis: <b>${esc(estado.config.grupo)}</b></p>` : ''}`, () => { if (estado.sinRender) { estado.sinRender = false; return; } if (estado.tab === 'hoy') render(); });
   $('#mn-nombre', h).oninput = (e) => guardado.escribir('uc_nombre', e.target.value.trim());
   h.querySelectorAll('[data-z]').forEach((b) => { b.onclick = () => {
     const z = Number(b.dataset.z); guardado.escribir('uc_letra', z);
@@ -822,9 +884,11 @@ async function renderHoy(v, fecha, origen = null, abrir = false) {
       <button class="btn" type="button" id="ver-pagina">Ver todo en una página</button>
       ${COLORES[d.color] ? `<button class="btn" type="button" id="color">Color ${esc(COLORES[d.color].nombre.toLowerCase())} ⓘ</button>` : ''}
     </div>
+    ${bloqueComunidad(fecha)}
     <button class="silencio-btn" type="button" id="silencio">⏱ Un rato de silencio con Dios</button>
     ${navHtml}
     ${bloqueInstalar()}`;
+    conectarComunidad(v, fecha);
     const abrirAqui = () => abrirHistoria(d, fecha, () => { if (origen !== 'tour' && estado.tab === 'hoy' && v.isConnected) renderHoy(v, fecha, origen); });
     $('#empezar').onclick = abrirAqui;
     $('#ver-pagina').onclick = () => { guardado.escribir('uc_vista', 'pagina'); window.scrollTo({ top: 0 }); animar(v); renderHoy(v, fecha, origen); };
@@ -870,9 +934,11 @@ async function renderHoy(v, fecha, origen = null, abrir = false) {
       </div>
       ${estado.config?.reportes ? '<button type="button" class="rep-tarjeta" id="rep-tarjeta">¿Ves un error en esta tarjeta? Avísanos</button>' : ''}
     </article>
+    ${bloqueComunidad(fecha)}
     <button class="silencio-btn" type="button" id="silencio">⏱ Un rato de silencio con Dios</button>
     ${navHtml}
     ${bloqueInstalar()}`;
+  conectarComunidad(v, fecha);
   $('#ver-historia').onclick = () => { guardado.escribir('uc_vista', 'historia'); window.scrollTo({ top: 0 }); animar(v); renderHoy(v, fecha, origen, true); };
   $('#fav').onclick = (e) => {
     const on = alternarFav(fecha);
@@ -1237,7 +1303,7 @@ async function renderReto(v, irAHoy = false, listaAbierta = false) {
     ${finReto() < hoy && !estado.config?.modoDemo ? `<p class="chica reto-fin">Este reto terminó el ${esc(fechaLarga(finReto()))}. Las tarjetas de cada día siguen en «Hoy».</p>` : ''}
     ${r.estado !== 'aprobado' ? '<span class="borrador">Borrador · pendiente de aprobación</span>' : ''}
     ${caminoReto(r, hechos, hoy)}
-    ${n === total ? `<div class="logro"><b>¡Completaste el reto!</b>Hiciste los ${total} pasos. Que esta Navidad te deje un solo corazón con tu grupo.
+    ${n === total ? `<div class="logro"><b>¡Completaste el reto!</b>Hiciste los ${total} pasos. Que esta Navidad te deje un solo corazón con tu comunidad.
       <button class="btn prim ancho" type="button" id="logro">Compartir mi logro</button></div>` : ''}
     <details class="lista-pasos" ${listaAbierta ? 'open' : ''}><summary>Ver los ${total} pasos en lista</summary>
     ${r.pasos.map((p) => {
@@ -1255,6 +1321,7 @@ async function renderReto(v, irAHoy = false, listaAbierta = false) {
     cb.onchange = () => {
       const h = retoHechos();
       h[cb.dataset.n] = cb.checked; guardado.escribir('uc_reto_' + r.id, h);
+      if (cb.checked) { const pf = r.pasos.find((x) => String(x.n) === cb.dataset.n); if (pf) sumarCuenta(pf.fecha); }
       const nuevo = r.pasos.filter((p) => h[p.n]).length;
       if (cb.checked) { celebrar(cb, nuevo === total); toast(nuevo === total ? '¡Completaste el reto! Dios te bendiga.' : `¡Paso hecho! Llevas ${nuevo} de ${total}.`); }
       renderReto(v, false, true);
@@ -1321,7 +1388,7 @@ async function cargarAgenda() {
   }
   try { return await json('contenido/agenda.json'); } catch { return { eventos: [] }; }
 }
-/* Si el grupo no tiene actividades próximas, la pestaña Agenda no aparece. */
+/* Si la comunidad no tiene actividades próximas, la pestaña Agenda no aparece. */
 async function revisarAgenda() {
   const b = document.querySelector('.tabs [data-tab="agenda"]'); if (!b) return;
   let hay = !!estado.config?.agendaCsv;
@@ -1334,8 +1401,8 @@ async function renderAgenda(v) {
   const ag = await cargarAgenda();
   const hoy = hoyISO();
   const proximos = (ag.eventos || []).filter((e) => (e.fecha || '') >= hoy).sort((a, b) => (a.fecha + (a.hora || '')).localeCompare(b.fecha + (b.hora || '')));
-  v.innerHTML = `<h2 class="sec">Agenda de ${esc(estado.config?.grupo || 'el grupo')}</h2>
-    <p class="sub">Próximas actividades del grupo.${ag.ejemplo ? ' Estos eventos son de ejemplo.' : ''}</p>
+  v.innerHTML = `<h2 class="sec">Agenda de ${esc(estado.config?.grupo || 'la comunidad')}</h2>
+    <p class="sub">Próximas actividades de la comunidad.${ag.ejemplo ? ' Estos eventos son de ejemplo.' : ''}</p>
     ${proximos.length ? proximos.map((e) => {
       const d = aFecha(e.fecha);
       const dd = new Intl.DateTimeFormat('es-CO', { timeZone: 'UTC', day: 'numeric' }).format(d);
@@ -1344,7 +1411,7 @@ async function renderAgenda(v) {
         <div><div class="t">${esc(e.actividad)}</div>
         <div class="m">${esc(fechaLarga(e.fecha))}${e.hora ? ' · ' + esc(e.hora) : ''}${e.lugar ? ' · ' + esc(e.lugar) : ''}</div>
         ${e.llevar ? `<div class="m">Llevar: ${esc(e.llevar)}</div>` : ''}</div></div>`;
-    }).join('') : `<div class="vacio"><div class="big">▦</div><p>Por ahora no hay actividades anunciadas.<br>Cuando el grupo programe una, aparece aquí.</p></div>`}`;
+    }).join('') : `<div class="vacio"><div class="big">▦</div><p>Por ahora no hay actividades anunciadas.<br>Cuando la comunidad programe una, aparece aquí.</p></div>`}`;
 }
 
 /* ---------- ARCHIVO ---------- */

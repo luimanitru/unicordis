@@ -19,8 +19,10 @@ export function leerTarjeta(fecha, raiz = new URL('../contenido/', import.meta.u
   try { return JSON.parse(readFileSync(f, 'utf8')); } catch { return null; }
 }
 
-export function mensaje(t) {
-  const cuerpo = [t.titulo, t.cita?.ref].filter(Boolean).join(' · ') || 'Tu tarjeta de hoy te espera.';
+export const HORA_COMUN = 20;
+export function mensaje(t, hora) {
+  let cuerpo = [t.titulo, t.cita?.ref].filter(Boolean).join(' · ') || 'Tu tarjeta de hoy te espera.';
+  if (hora === HORA_COMUN) cuerpo = 'Es la hora en que rezamos juntos. ' + cuerpo;
   return { data: { titulo: 'Tu tarjeta de hoy', cuerpo, url: URL_APP }, webpush: { headers: { TTL: '21600', Urgency: 'normal' } } };
 }
 
@@ -61,7 +63,7 @@ export async function enviar({ db, messaging, ahora = new Date(), tarjeta = leer
   const snap = await db.collection('avisos').where('hora', '==', hora).get();
   const tokens = snap.docs.map((d) => d.id);
   let enviados = 0, fallidos = 0, borrados = 0;
-  const base = mensaje(t);
+  const base = mensaje(t, forzarHora == null ? hora : null);
   for (let i = 0; i < tokens.length; i += 500) {
     const lote = tokens.slice(i, i + 500);
     const r = await messaging.sendEachForMulticast({ ...base, tokens: lote });

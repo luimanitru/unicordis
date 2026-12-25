@@ -1,7 +1,7 @@
 {
   "name": "unicordis",
   "short_name": "unicordis",
-  "description": "Para grupos católicos: un rato diario con la Palabra para vivir con un solo corazón y en sintonía con tu grupo.",
+  "description": "Para comunidades católicas: un rato diario con la Palabra para vivir con un solo corazón, en sintonía como comunidad.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",
