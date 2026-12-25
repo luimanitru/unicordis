@@ -69,7 +69,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '38';
+const APP_VERSION = '39';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -563,7 +563,7 @@ const AUTORIA = `<div class="autoria"><span class="au-pre">Idea, desarrollo y co
 
 function hojaSentido(desdeBienvenida) {
   const h = abrirHoja(`<h2>Un solo corazón</h2>
-    <p>unicordis es una app para comunidades católicas. Su sentido está en su nombre: <b>un solo corazón</b>. Los Hechos de los Apóstoles cuentan que los primeros creyentes tenían un solo corazón y una sola alma (Hch 4,32). Eso buscamos: estar en sintonía con Dios y entre nosotros, aunque cada uno esté en su casa.</p>
+    <p>unicordis es una app para comunidades católicas. Su sentido está en su nombre: <b>un solo corazón</b>. Los Hechos de los Apóstoles cuentan que los primeros creyentes tenían un solo corazón y una sola alma (Hch 4,32). Eso buscamos: estar en sintonía con Dios y entre nosotros, aunque cada uno esté en su casa, en el trabajo o en sus actividades de cada día.</p>
     <p>Por eso en la app todo es común:</p>
     <ul class="sentido">
       <li><b>La misma tarjeta para todos:</b> cada día abrimos la misma cita de la Biblia, con una reflexión corta, una pregunta y una acción.</li>

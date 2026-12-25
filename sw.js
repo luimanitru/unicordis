@@ -1,6 +1,6 @@
 /* Service worker de unicordis: la app abre sin conexión.
    App: primero la copia guardada y se actualiza por detrás. Contenido: primero la red, y la copia si no hay red. */
-const VERSION = 'uc-v38';
+const VERSION = 'uc-v39';
 const APP = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
   'avisos.js', 'icons/logo.svg', 'icons/logo-oscuro.svg', 'icons/qr.svg', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   'fonts/poppins-latin-300-normal.woff2', 'fonts/poppins-latin-400-normal.woff2', 'fonts/poppins-latin-600-normal.woff2',
