@@ -69,7 +69,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '40';
+const APP_VERSION = '41';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -887,18 +887,20 @@ function pintarAviso(h) {
   const c = $('#rc-aviso', h); if (!c) return;
   const e = estadoAviso();
   const hora = guardado.leer('uc_hora', 20);
+  // En Android sin instalar, lo más fácil suele ser instalar la app: ahí sí aparece el permiso.
+  const inst = esAndroid && !instalada() ? '<p class="chica aviso-inst"><b>Lo más fácil: instala unicordis y actívalo desde ahí. Suele solucionarlo.</b></p><button class="btn prim ancho" id="rc-instalar" type="button">Instalar la app</button><p class="chica" style="margin-top:12px">Si prefieres no instalarla:</p>' : '';
   c.innerHTML = {
     instalar: '<p class="chica"><b>Aviso en el iPhone:</b> primero instala la app (en Safari toca Compartir, luego «Agregar a pantalla de inicio») y ábrela desde el ícono. Ahí podrás activar el aviso.</p>',
     'no-soportado': '<p class="chica">Este navegador no permite avisos. Usa el calendario.</p>',
     bloqueado: esIOS
       ? '<p class="chica"><b>El iPhone está bloqueando los avisos.</b> Ve a Ajustes &gt; Notificaciones &gt; unicordis y activa «Permitir notificaciones». Luego vuelve aquí.</p><button class="btn ancho" id="rc-on" type="button">Intentar de nuevo</button>'
-      : `<p class="chica"><b>El celular está bloqueando los avisos de unicordis.</b> Así se desbloquean en Android:</p>
+      : `${inst}<p class="chica"><b>El celular está bloqueando los avisos de unicordis.</b> Así se desbloquean en Android:</p>
         <ol class="chica pasos-aviso">
           <li>Ajustes &gt; Aplicaciones &gt; Chrome &gt; Notificaciones: deben estar activadas, y si en la lista aparece luimanitru.github.io, actívalo.</li>
           <li>En Chrome: ⋮ &gt; Configuración &gt; Configuración de sitios &gt; Notificaciones. Si luimanitru.github.io está en «Bloqueado», ponlo en «Permitir».</li>
           <li>Cierra unicordis, ábrela otra vez y toca «Intentar de nuevo».</li>
         </ol><p class="chica">Si no funciona, prueba con otro navegador (por ejemplo Edge): abre unicordis allí y activa el aviso.</p><button class="btn ancho" id="rc-on" type="button">Intentar de nuevo</button>`,
-    silenciado: `<p class="chica"><b>Chrome no mostró la pregunta del aviso.</b> Puedes intentar permitirlo así:</p>
+    silenciado: `${inst}<p class="chica"><b>Chrome no mostró la pregunta del aviso.</b> Puedes intentar permitirlo así:</p>
         <ol class="chica pasos-aviso">
           <li>Toca el ícono a la izquierda de la dirección, arriba. Si en ese panel aparece «Notificaciones», actívalas.</li>
           <li>Si no aparece: en Chrome, ⋮ &gt; Configuración &gt; Configuración de sitios &gt; Notificaciones. Si ves luimanitru.github.io, ponlo en «Permitir».</li>
@@ -915,6 +917,7 @@ function pintarAviso(h) {
     diagnosticoAviso().then((t) => { const d = $('#rc-diag', c); if (d) d.textContent = t; });
   }
   $('#rc-on', c)?.addEventListener('click', () => activarAviso(Number($('#rc-hora', h)?.value || hora), () => pintarAviso(h)));
+  $('#rc-instalar', c)?.addEventListener('click', hojaInstalar);
   $('#rc-off', c)?.addEventListener('click', async (ev) => {
     ev.currentTarget.disabled = true;
     try { await (await avisos()).desactivar(); toast('Listo: ya no te llegará el aviso'); contar('avisos-desactivados'); } catch { toast('No se pudo desactivar. Revisa tu conexión.'); }
