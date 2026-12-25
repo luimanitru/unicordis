@@ -70,7 +70,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '45';
+const APP_VERSION = '46';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -222,6 +222,8 @@ async function pintarCuenta(fecha, recien = false) {
   el.hidden = false;
 }
 function horaBogota() { const p = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).split(':').map(Number); return p[0] + p[1] / 60; }
+/* «hoy» si el aviso de esa hora todavía sale hoy (la hora no ha pasado en Bogotá y hay tarjeta de hoy); si no, «mañana». */
+function cuandoAviso(hora) { return horaBogota() < hora && estado.indice?.some((x) => x.fecha === hoyISO()) ? 'hoy' : 'mañana'; }
 function ahoraRezamos() { const h = horaComun(); if (h == null) return false; const a = horaBogota(); return a >= h - 1 / 6 && a < h + 0.75; }
 const AVE_MARIA = 'Dios te salve, María, llena eres de gracia, el Señor es contigo; bendita tú eres entre todas las mujeres, y bendito es el fruto de tu vientre, Jesús. Santa María, Madre de Dios, ruega por nosotros, pecadores, ahora y en la hora de nuestra muerte. Amén.';
 const GLORIA = 'Gloria al Padre, y al Hijo, y al Espíritu Santo. Como era en el principio, ahora y siempre, por los siglos de los siglos. Amén.';
@@ -904,7 +906,7 @@ function conectarRecordatorio(h) {
       const antes = guardado.leer('uc_aviso_hora', guardado.leer('uc_hora', 20));
       let ok = false;
       try { ok = await (await avisos()).cambiarHora(v); } catch { ok = false; }
-      if (ok) { guardado.escribir('uc_hora', v); toast(`Listo: te aviso a las ${textoHora(v)}`); }
+      if (ok) { guardado.escribir('uc_hora', v); toast(`Listo: te aviso ${cuandoAviso(v)} a las ${textoHora(v)}`); }
       else { sel.value = String(antes); toast('No se pudo cambiar la hora. Revisa tu conexión e inténtalo de nuevo.'); }
       $('#rc-google', h).href = enlaceGoogle(Number(sel.value));
       pintarAviso(h);
@@ -1028,7 +1030,7 @@ async function activarAviso(hora, despues) {
     if (p !== 'granted') { toast(p === 'denied' ? 'El navegador no dejó activar el aviso. Mira los pasos en el menú ☰.' : 'No se activó el aviso.'); despues?.(); return; }
     guardado.escribir('uc_aviso_silenciado', null); guardado.escribir('uc_aviso_pendiente', null);
     const r = await (await avisos()).activar(hora);
-    if (r.ok) { toast(`Listo: mañana te aviso a las ${textoHora(hora)}`); contar('avisos-activados'); }
+    if (r.ok) { toast(`Listo: te aviso ${cuandoAviso(hora)} a las ${textoHora(hora)}`); contar('avisos-activados'); }
     else if (r.motivo === 'bloqueado') toast('Bloqueaste los avisos. Puedes permitirlos en los ajustes del navegador.');
     else toast('No se activó el aviso.');
   } catch { toast('No se pudo activar el aviso. Revisa tu conexión e inténtalo de nuevo.'); }
@@ -1143,7 +1145,7 @@ function hojaMas() {
     <p class="chica">unicordis es una app para comunidades católicas. Su sentido está en su nombre: ayudarnos a tener un solo corazón (Hch 4,32). Cada día todos abrimos la misma tarjeta con la Palabra, una pregunta y una acción; a la misma hora rezamos juntos por la intención del Papa, y un contador sin nombres muestra cuántos de la comunidad hicieron el paso del día. Cada comunidad puede tener su propio reto, su agenda y sus tarjetas.</p>
     ${AUTORIA}
     <p class="chica">Las citas bíblicas de las tarjetas son de la ${esc(fuente)}. El botón de lecturas abre las lecturas del día en la página en español de la Conferencia de Obispos Católicos de Estados Unidos, que siguen el mismo calendario que Colombia en estas fechas.</p>
-    <p class="chica">Tus respuestas, tu racha y lo que marcas se guardan solo en este celular. Nadie más los ve. La app le pide al navegador que no los borre por su cuenta<span id="mn-persist"></span>, pero se pierden si borras los datos del navegador o cambias de celular. Para no perderlos, guarda una copia de tu progreso y recupérala cuando la necesites.</p>
+    <p class="chica">Tus respuestas, tu racha y lo que marcas se guardan solo en este celular. Nadie más los ve. Cuando tocas «Lo hice» o el «Amén» de la oración de la comunidad, solo se suma 1 a un contador en Firebase (de Google), sin tu nombre ni nada que te identifique. La app le pide al navegador que no los borre por su cuenta<span id="mn-persist"></span>, pero se pierden si borras los datos del navegador o cambias de celular. Para no perderlos, guarda una copia de tu progreso y recupérala cuando la necesites.</p>
     <button class="btn ancho" id="mn-progreso2" type="button">Guardar o recuperar mi progreso</button>
     ${avisosDisponibles() ? '<p class="chica">Si activas el aviso diario, en Firebase (de Google) se guardan solo el identificador de avisos de este celular y la hora que elegiste, para poder enviarte el aviso. Si lo desactivas, se borran.</p>' : ''}
     ${estado.config?.reportes ? '<p class="chica">Si reportas un error o das una idea, el formulario lleva también la fecha, la versión de la app, el tamaño de la pantalla y el tipo de celular y de navegador, para encontrar el error más rápido. No lleva tu nombre, a menos que lo escribas.</p>' : ''}

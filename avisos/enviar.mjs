@@ -45,7 +45,9 @@ export function explicar(r) {
   return '';
 }
 
-const INVALIDOS = new Set(['messaging/registration-token-not-registered', 'messaging/invalid-registration-token', 'messaging/invalid-argument']);
+const INVALIDOS = new Set(['messaging/registration-token-not-registered', 'messaging/invalid-registration-token']);
+// Firebase avisa que «invalid-argument» también sale cuando el mensaje está mal, no el celular. Esas inscripciones
+// solo se borran si el mismo mensaje sí le llegó a alguien: así un mensaje mal hecho nunca borra a todos.
 // Fallas pasajeras de la red o de Firebase: a esos celulares se les intenta una vez más en la misma tarea.
 const PASAJEROS = new Set(['messaging/unavailable', 'messaging/internal-error', 'messaging/server-unavailable', 'app/network-error', 'app/network-timeout']);
 
@@ -63,7 +65,7 @@ export async function enviar({ db, messaging, ahora = new Date(), tarjeta = leer
     try { await marca.create({ en: new Date() }); }
     catch (e) { if (e.code === 6 || /already exists/i.test(e.message)) return { estado: 'ya-enviado', fecha, hora }; throw e; }
   }
-  let enviados = 0, borrados = 0, reintentados = 0; const errores = {}; let pendientes = [];
+  let enviados = 0, borrados = 0, reintentados = 0; const errores = {}; let pendientes = []; const dudosos = [];
   const base = mensaje(t, forzarHora == null ? hora : null);
   const mandar = async (tokens, ultimo) => {
     for (let i = 0; i < tokens.length; i += 500) {
@@ -77,6 +79,7 @@ export async function enviar({ db, messaging, ahora = new Date(), tarjeta = leer
         if (!ultimo && PASAJEROS.has(c)) { pendientes.push(lote[j]); return; }
         errores[c] = (errores[c] || 0) + 1;
         if (INVALIDOS.has(c)) malos.push(lote[j]);
+        else if (c === 'messaging/invalid-argument') dudosos.push(lote[j]);
       });
       for (const m of malos) { await db.doc(`avisos/${m}`).delete(); borrados++; }
     }
@@ -91,6 +94,7 @@ export async function enviar({ db, messaging, ahora = new Date(), tarjeta = leer
       if (espera) await new Promise((ok) => setTimeout(ok, espera));
       await mandar(otra, true);
     }
+    if (enviados > 0) for (const m of dudosos) { await db.doc(`avisos/${m}`).delete(); borrados++; }
   } catch (e) {
     // Si la tarea falló antes de que saliera algún aviso, se quita la marca para que el siguiente intento de esta
     // hora (GitHub o el reloj de Google) envíe. Si ya salió alguno, la marca se queda: así nadie lo recibe dos veces.
