@@ -69,7 +69,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '25';
+const APP_VERSION = '26';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -299,9 +299,9 @@ const SVG_CORAZON = `<svg viewBox="0 0 24 24" class="corazon" aria-hidden="true"
   <path clip-path="url(#ci)" fill="#C8304F" d="M12 21.2S3.2 15.9 2.2 10.3C1.5 6.6 4 3.8 7.1 3.8c2 0 3.6 1.1 4.9 2.9 1.3-1.8 2.9-2.9 4.9-2.9 3.1 0 5.6 2.8 4.9 6.5-1 5.6-9.8 10.9-9.8 10.9z"/>
   <path clip-path="url(#cd)" fill="#E0A93B" d="M12 21.2S3.2 15.9 2.2 10.3C1.5 6.6 4 3.8 7.1 3.8c2 0 3.6 1.1 4.9 2.9 1.3-1.8 2.9-2.9 4.9-2.9 3.1 0 5.6 2.8 4.9 6.5-1 5.6-9.8 10.9-9.8 10.9z"/></svg>`;
 const COMO = `<ol class="pasos-como">
-  <li><span class="n">1</span><div><b>Lee la tarjeta del día</b><span>Una cita de la Biblia, una reflexión corta y las lecturas de la misa.</span></div></li>
-  <li><span class="n r">2</span><div><b>Responde y actúa</b><span>Escribe tu respuesta a la pregunta (solo la ves tú) y haz la acción del día.</span></div></li>
-  <li><span class="n g">3</span><div><b>Toca «Lo hice»</b><span>Durante el reto, cada «Lo hice» suma un paso. Tu racha ♥ cuenta los días seguidos que abres la app.</span></div></li>
+  <li><span class="n">1</span><div><b>Lee la tarjeta del día</b><span>Una cita de la Biblia y una reflexión corta.</span></div></li>
+  <li><span class="n r">2</span><div><b>Responde y actúa</b><span>Tu respuesta solo la ves tú. Luego haz la acción del día.</span></div></li>
+  <li><span class="n g">3</span><div><b>Toca «Lo hice»</b><span>Cada «Lo hice» suma un paso del reto.</span></div></li>
 </ol>`;
 
 function nombreInicio(r) { return r?.inicioNombre || r?.pasos?.[0]?.celebracion || ''; }
@@ -309,7 +309,7 @@ function textoRetoBienvenida() {
   const r = estado.reto; const p = r?.pasos;
   if (!p?.length || finReto() < hoyISO()) return '<p class="chica">Cada día hay una tarjeta nueva en «Hoy». Así se usa:</p>';
   const ini = p[0], fin = p.at(-1);
-  return `<p class="chica"><b>Empezamos con un reto de ${p.length} días:</b> del ${esc(fechaLarga(ini.fecha))}${nombreInicio(r) ? ` (${esc(nombreInicio(r))})` : ''} al ${esc(fechaLarga(fin.fecha))}${r.finNombre ? ` (${esc(r.finNombre)})` : ''}. Cada día del reto tiene su tarjeta y un paso. Después siguen las tarjetas diarias.</p><p class="chica">Así se usa:</p>`;
+  return `<p class="chica"><b>Empezamos con un reto de ${p.length} días:</b> del ${esc(fechaLarga(ini.fecha))}${nombreInicio(r) ? ` (${esc(nombreInicio(r))})` : ''} al ${esc(fechaLarga(fin.fecha))}${r.finNombre ? ` (${esc(r.finNombre)})` : ''}. Así se usa:</p>`;
 }
 function hojaBienvenida() {
   const h = abrirHoja(`<div class="bienvenida">
@@ -323,9 +323,7 @@ function hojaBienvenida() {
     <input type="text" id="bv-nombre" maxlength="30" autocomplete="given-name" placeholder="Tu nombre" value="${esc(nombre())}">
     <button class="btn prim ancho" id="bv-ok" type="button">Ver cómo se usa (1 minuto)</button>
     <button class="btn ancho" id="bv-saltar" type="button">Entrar directo</button>
-    <p class="chica" style="margin-top:10px">Para que te llegue un aviso cada día, actívalo en el menú ☰ de arriba, en «Recordatorio diario».</p>
-    <p class="chica">Lo que escribes y marcas se guarda solo en este celular. En el menú ☰, «Tu progreso», puedes guardar una copia para no perderlo.</p>
-    ${estado.config?.reportes ? '<p class="chica">La app está recién hecha. Si algo falla o se te ocurre una mejora, avísanos con «Reportar un error» o «Dar una sugerencia», en el menú ☰ de arriba.</p>' : ''}
+    <p class="chica" style="margin-top:10px">En el menú ☰ de arriba activas el aviso diario, guardas una copia de tu progreso${estado.config?.reportes ? ' y nos cuentas si algo falla o tienes una idea' : ''}. Lo que escribes se guarda solo en este celular.</p>
   </div>`, () => {
     if (estado.aAcerca) { estado.aAcerca = false; hojaSentido(true); return; }
     guardado.escribir('uc_bienvenida', true);
@@ -826,7 +824,7 @@ function hojaMas() {
 /* Navegador dentro de otra app (WhatsApp, Instagram, Facebook): ahí no hay avisos y el avance puede perderse. */
 const enOtraApp = /Android/i.test(navigator.userAgent) && /; wv\)|FBAN|FBAV|Instagram|WhatsApp/i.test(navigator.userAgent);
 function avisoOtraApp() {
-  return enOtraApp ? '<p class="otra-app">Estás viendo unicordis dentro de otra app. Para que se guarde tu avance y te lleguen los avisos, ábrela en Chrome: toca los tres puntos ⋮ de arriba y luego «Abrir en Chrome» o «Abrir en el navegador».</p>' : '';
+  return enOtraApp ? '<p class="otra-app"><b>Ábrela en Chrome.</b> Ahora estás dentro del navegador de otra app (como WhatsApp). Ahí no te llegan los avisos diarios, y tu avance y tus respuestas pueden borrarse cuando cierras esa app. Toca los tres puntos ⋮ de arriba y luego «Abrir en Chrome» o «Abrir en el navegador».</p>' : '';
 }
 function cabeceraSaludo() {
   const n = nombre(); const a = avanceReto();
