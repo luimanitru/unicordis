@@ -658,7 +658,7 @@ html[data-ligero="1"] *, html[data-ligero="1"] *::before { animation: none !impo
 .av-tarjeta .av-cab b { font-size: 15px; }
 .av-tarjeta .ic-l { width: 20px; height: 20px; color: var(--gold); flex: none; }
 .av-tarjeta p { margin: 6px 0 8px; color: var(--muted); font-size: 13.5px; line-height: 1.4; }
-.av-tarjeta select { width: 100%; margin-bottom: 8px; }
+.av-tarjeta select { width: 100%; margin-bottom: 10px; min-height: 44px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--bg); color: var(--ink); font-size: 15px; }
 .av-tarjeta .fila { display: flex; gap: 8px; flex-wrap: wrap; }
 .av-tarjeta .fila .btn { flex: 1 1 auto; min-width: 0; }
 .av-tarjeta.activa { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-left-width: 1px; }
