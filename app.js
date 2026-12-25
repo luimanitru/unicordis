@@ -182,6 +182,8 @@ async function pintarCuenta(fecha) {
 }
 function horaBogota() { const p = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).split(':').map(Number); return p[0] + p[1] / 60; }
 function ahoraRezamos() { const h = horaComun(); if (h == null) return false; const a = horaBogota(); return a >= h - 1 / 6 && a < h + 0.75; }
+const AVE_MARIA = 'Dios te salve, María, llena eres de gracia, el Señor es contigo; bendita tú eres entre todas las mujeres, y bendito es el fruto de tu vientre, Jesús. Santa María, Madre de Dios, ruega por nosotros, pecadores, ahora y en la hora de nuestra muerte. Amén.';
+const GLORIA = 'Gloria al Padre, y al Hijo, y al Espíritu Santo. Como era en el principio, ahora y siempre, por los siglos de los siglos. Amén.';
 const PADRE_NUESTRO = 'Padre nuestro, que estás en el cielo, santificado sea tu Nombre; venga a nosotros tu reino; hágase tu voluntad en la tierra como en el cielo. Danos hoy nuestro pan de cada día; perdona nuestras ofensas, como también nosotros perdonamos a los que nos ofenden; no nos dejes caer en la tentación, y líbranos del mal. Amén.';
 async function hojaOracion() {
   callar();
@@ -189,12 +191,15 @@ async function hojaOracion() {
   let reloj = null;
   const h = abrirHoja(`<div class="oracion">
     <h2>Rezamos juntos</h2>
-    <p class="chica">${ahoraRezamos() ? 'Ahora mismo' : 'Cada día a las ' + esc(textoHora(horaComun() ?? 20))}, cada uno desde su casa, la comunidad reza con un solo corazón. Son unos 3 minutos.</p>
+    <p class="chica">${ahoraRezamos() ? 'Ahora mismo' : 'Cada día a las ' + esc(textoHora(horaComun() ?? 20))}, cada uno desde su casa, la comunidad reza con un solo corazón. Son unos 5 minutos.</p>
     <ol class="or-pasos">
       <li><b>Ponte en presencia de Dios.</b> Haz la señal de la cruz y respira despacio.</li>
       ${it ? `<li><b>Por la intención del Papa: ${esc(it.titulo)}.</b> ${esc(it.texto)}</li>` : ''}
-      <li><b>Rezamos el Padre nuestro.</b><span class="or-texto">${esc(PADRE_NUESTRO)}</span></li>
+      <li><b>Padre nuestro.</b><span class="or-texto">${esc(PADRE_NUESTRO)}</span></li>
+      <li><b>Ave María.</b><span class="or-texto">${esc(AVE_MARIA)}</span></li>
+      <li><b>Gloria.</b><span class="or-texto">${esc(GLORIA)}</span></li>
       <li><b>Encomienda en silencio a alguien de la comunidad.</b> Piensa en una persona y pon su nombre en las manos de Dios.</li>
+      <li><b>Ofrecemos juntos.</b><span class="or-texto">Señor, te ofrecemos esta oración por toda nuestra comunidad: que tengamos un solo corazón y una sola alma. Amén.</span></li>
     </ol>
     <button class="btn ancho" id="or-silencio" type="button">Un minuto de silencio</button>
     <button class="btn prim ancho" id="or-fin" type="button">Amén</button>
@@ -373,7 +378,7 @@ function hojaBienvenida() {
     <input type="text" id="bv-nombre" maxlength="30" autocomplete="given-name" placeholder="Tu nombre" value="${esc(nombre())}">
     <button class="btn prim ancho" id="bv-ok" type="button">Ver cómo se usa (1 minuto)</button>
     <button class="btn ancho" id="bv-saltar" type="button">Entrar directo</button>
-    <p class="chica" style="margin-top:10px">En el menú ☰ de arriba activas el aviso diario, guardas una copia de tu progreso${estado.config?.reportes ? ' y nos cuentas si algo falla o tienes una idea' : ''}. Lo que escribes se guarda solo en este celular.</p>
+    <p class="chica" style="margin-top:10px">En el menú ☰ de arriba cambias el tamaño de la letra, activas el aviso diario, guardas una copia de tu progreso${estado.config?.reportes ? ' y nos cuentas si algo falla o tienes una idea' : ''}. Lo que escribes se guarda solo en este celular.</p>
   </div>`, () => {
     if (estado.aAcerca) { estado.aAcerca = false; hojaSentido(true); return; }
     guardado.escribir('uc_bienvenida', true);
@@ -1340,7 +1345,7 @@ async function imagenTarjeta(d, fecha) {
     x.drawImage(logo, (W - lw) / 2, bottom - 70 - lh * 0.75, lw, lh);
   } catch { x.fillStyle = '#1C2B45'; x.font = '600 60px Poppins'; x.fillText('unicordis', W / 2, bottom - 80); }
   x.fillStyle = col.ink; x.font = '400 36px Poppins';
-  x.fillText(urlApp().replace(/^https?:\/\//, '').replace(/\/$/, ''), W / 2, H - 90);
+  x.fillText('unicordis', W / 2, H - 90);
   return new Promise((ok) => c.toBlob(ok, 'image/png'));
 }
 async function compartir(d, fecha) {
