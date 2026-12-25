@@ -2,6 +2,7 @@
    La comunidad se configura en contenido/config.json.
    Contenido: contenido/*.json. Datos de cada persona: solo en su celular (localStorage). */
 'use strict';
+if (window.__ucViejo) throw new Error('Navegador muy antiguo para unicordis');
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -69,7 +70,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '44';
+const APP_VERSION = '45';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -401,6 +402,55 @@ async function render(extra = {}) {
   if (estado.tab === 'reto') return renderReto(v, true);
   if (estado.tab === 'agenda') return renderAgenda(v);
   if (estado.tab === 'archivo') return renderArchivo(v);
+}
+
+/* Hay algo en curso que no conviene interrumpir: una hoja (oración, silencio, menú), la tarjeta, el recorrido,
+   un texto a medio escribir o la voz leyendo. */
+function appOcupada() {
+  const a = $('#audio');
+  return !$('#hoja').hidden || !!estado.historia || !!document.querySelector('.tour')
+    || /^(TEXTAREA|INPUT|SELECT)$/.test(document.activeElement?.tagName || '')
+    || (typeof lector !== 'undefined' && lector.activo) || (a && !a.paused);
+}
+/* La app puede quedar abierta de un día para otro. Al volver (o cada minuto), si cambió el día y no hay nada
+   en curso, se pinta el día nuevo y se suma la visita a la racha. */
+function revisarCambioDia() {
+  if (estado.config?.modoDemo || document.hidden || !estado.diaApp) return;
+  const hoy = hoyISO();
+  if (estado.diaApp === hoy || appOcupada()) return;
+  estado.diaApp = hoy;
+  const nuevo = registrarVisita(); pintarRacha();
+  if (estado.tab === 'agenda') revisarAgenda(); else render();
+  if (nuevo) celebrarRacha();
+}
+/* Botón «atrás» del celular: cierra primero lo que esté encima (hoja, tarjeta, recorrido). Mientras haya algo
+   abierto hay una sola entrada extra en el historial; sin nada abierto, «atrás» sale de la app como siempre. */
+const atras = { guardia: false, ignorar: false };
+function capaAbierta() { return !$('#hoja').hidden || !!estado.historia || !!document.querySelector('.tour'); }
+function sincronizarAtras() {
+  if (atras.ignorar) return;
+  const abierta = capaAbierta();
+  if (abierta && !atras.guardia) { try { history.pushState({ uc: 1 }, ''); atras.guardia = true; } catch { /* sin historial */ } }
+  else if (!abierta && atras.guardia) { atras.guardia = false; atras.ignorar = true; history.back(); }
+}
+function cerrarCapaSuperior() {
+  if (!$('#hoja').hidden) { abrirHoja.cerrar?.(); return; }
+  const tour = document.querySelector('.tour'); if (tour) { $('.tour-saltar', tour)?.click(); return; }
+  estado.historia?.cerrar();
+}
+function vigilarAtras() {
+  addEventListener('popstate', () => {
+    if (atras.ignorar) { atras.ignorar = false; sincronizarAtras(); return; }
+    if (!atras.guardia) return;
+    atras.guardia = false;
+    cerrarCapaSuperior();
+    sincronizarAtras();
+  });
+  // Si la app se recargó con la entrada extra puesta (por ejemplo, al actualizarse), se quita.
+  if (history.state?.uc) { atras.ignorar = true; history.back(); }
+  const obs = new MutationObserver(sincronizarAtras);
+  obs.observe(document.body, { childList: true });
+  obs.observe($('#hoja'), { attributes: true, attributeFilter: ['hidden'] });
 }
 
 /* Íconos de línea, todos con el mismo trazo. */
@@ -830,7 +880,7 @@ function descargarIcs(hora) {
 }
 const textoHora = (h) => (h <= 12 ? h + ':00 ' + (h < 12 ? 'a. m.' : 'm.') : (h - 12) + ':00 p. m.');
 function selectorHora(id, hora) {
-  return `<select id="${id}" aria-label="Hora del recordatorio">${HORAS.map((h) => `<option value="${h}" ${h === hora ? 'selected' : ''}>A las ${textoHora(h)}${h === horaComun() ? ' (hora de la comunidad)' : ''}</option>`).join('')}</select>`;
+  return `<select id="${id}" aria-label="Hora del recordatorio">${HORAS.map((h) => `<option value="${h}" ${h === hora ? 'selected' : ''}>A las ${textoHora(h)}${h === horaComun() ? ' (comunidad)' : ''}</option>`).join('')}</select>`;
 }
 function bloqueRecordatorio() {
   const hora = guardado.leer('uc_hora', horaComun() ?? 20);
@@ -848,11 +898,19 @@ function bloqueRecordatorio() {
 function conectarRecordatorio(h) {
   const sel = $('#rc-hora', h); if (!sel) return;
   sel.onchange = async () => {
-    const v = Number(sel.value); guardado.escribir('uc_hora', v); $('#rc-google', h).href = enlaceGoogle(v);
+    const v = Number(sel.value);
     if (avisoActivo()) {
-      try { await (await avisos()).cambiarHora(v); toast(`Listo: te aviso a las ${textoHora(v)}`); } catch { toast('No se pudo cambiar la hora. Revisa tu conexión.'); }
+      // La hora nueva se guarda solo si Firebase confirma el cambio; si no, el selector vuelve a la hora real del aviso.
+      const antes = guardado.leer('uc_aviso_hora', guardado.leer('uc_hora', 20));
+      let ok = false;
+      try { ok = await (await avisos()).cambiarHora(v); } catch { ok = false; }
+      if (ok) { guardado.escribir('uc_hora', v); toast(`Listo: te aviso a las ${textoHora(v)}`); }
+      else { sel.value = String(antes); toast('No se pudo cambiar la hora. Revisa tu conexión e inténtalo de nuevo.'); }
+      $('#rc-google', h).href = enlaceGoogle(Number(sel.value));
       pintarAviso(h);
+      return;
     }
+    guardado.escribir('uc_hora', v); $('#rc-google', h).href = enlaceGoogle(v);
   };
   $('#rc-ics', h).onclick = () => descargarIcs(Number(sel.value));
   pintarAviso(h);
@@ -886,7 +944,7 @@ function estadoAviso() {
 function pintarAviso(h) {
   const c = $('#rc-aviso', h); if (!c) return;
   const e = estadoAviso();
-  const hora = guardado.leer('uc_hora', 20);
+  const hora = e === 'activo' ? guardado.leer('uc_aviso_hora', guardado.leer('uc_hora', 20)) : guardado.leer('uc_hora', 20);
   // En Android sin instalar, lo más fácil suele ser instalar la app: ahí sí aparece el permiso.
   const inst = esAndroid && !instalada() ? '<p class="chica aviso-inst"><b>Lo más fácil: instala unicordis y actívalo desde ahí. Suele solucionarlo.</b></p><button class="btn prim ancho" id="rc-instalar" type="button">Instalar la app</button><p class="chica" style="margin-top:12px">Si prefieres no instalarla:</p>' : '';
   c.innerHTML = {
@@ -1088,6 +1146,7 @@ function hojaMas() {
     <p class="chica">Tus respuestas, tu racha y lo que marcas se guardan solo en este celular. Nadie más los ve. La app le pide al navegador que no los borre por su cuenta<span id="mn-persist"></span>, pero se pierden si borras los datos del navegador o cambias de celular. Para no perderlos, guarda una copia de tu progreso y recupérala cuando la necesites.</p>
     <button class="btn ancho" id="mn-progreso2" type="button">Guardar o recuperar mi progreso</button>
     ${avisosDisponibles() ? '<p class="chica">Si activas el aviso diario, en Firebase (de Google) se guardan solo el identificador de avisos de este celular y la hora que elegiste, para poder enviarte el aviso. Si lo desactivas, se borran.</p>' : ''}
+    ${estado.config?.reportes ? '<p class="chica">Si reportas un error o das una idea, el formulario lleva también la fecha, la versión de la app, el tamaño de la pantalla y el tipo de celular y de navegador, para encontrar el error más rápido. No lleva tu nombre, a menos que lo escribas.</p>' : ''}
     ${estado.config?.contador ? '<p class="chica">Para saber cuánto se usa la app, se cuentan de forma anónima las visitas y las tarjetas abiertas, sin cookies ni datos personales.</p>' : ''}
     ${estado.config?.grupo ? `<p class="chica">Tu comunidad en unicordis: <b>${esc(estado.config.grupo)}</b></p>` : ''}</div>`, () => { if (estado.sinRender) { estado.sinRender = false; return; } if (estado.tab === 'hoy') render(); });
   $('#mn-nombre', h).oninput = (e) => guardado.escribir('uc_nombre', e.target.value.trim());
@@ -1124,8 +1183,8 @@ function hojaMas() {
   conectarRecordatorio(h);
   $('#mn-compartir', h).onclick = compartirApp;
   $('#mn-sentido', h).onclick = () => { estado.sinRender = true; abrirHoja.cerrar(); hojaSentido(false); };
-  $('#mn-error', h)?.addEventListener('click', () => abrirReporte(0, 'desde el menú Más'));
-  $('#mn-idea', h)?.addEventListener('click', () => abrirReporte(2, 'desde el menú Más'));
+  $('#mn-error', h)?.addEventListener('click', () => abrirReporte(0, 'desde el menú'));
+  $('#mn-idea', h)?.addEventListener('click', () => abrirReporte(2, 'desde el menú'));
   $('#mn-progreso', h).onclick = () => { estado.sinRender = true; abrirHoja.cerrar(); hojaProgreso(); };
   $('#mn-progreso2', h).onclick = () => { estado.sinRender = true; abrirHoja.cerrar(); hojaProgreso(); };
   navigator.storage?.persisted?.().then((si) => { const e = $('#mn-persist', h); if (e) e.textContent = si ? ' (y en este navegador ya está protegido ✓)' : ''; }).catch(() => {});
@@ -1895,6 +1954,10 @@ async function iniciar() {
   document.querySelectorAll('.tabs button').forEach((b) => { b.onclick = () => irA(b.dataset.tab); });
   const red = () => { $('#sin-red').hidden = navigator.onLine !== false; };
   addEventListener('online', red); addEventListener('offline', red); red();
+  estado.diaApp = hoyISO();
+  vigilarAtras();
+  document.addEventListener('visibilitychange', revisarCambioDia);
+  setInterval(revisarCambioDia, 60000);
   render();
   revisarAgenda();
   if (avisosDisponibles() && avisoActivo() && pushPosible()) avisos().then((a) => a.revisar()).catch(() => {});
@@ -1911,8 +1974,7 @@ async function iniciar() {
     const habia = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (!habia || estado.recargando) return;
-      const ocupada = !$('#hoja').hidden || estado.historia || document.querySelector('.tour') || /^(TEXTAREA|INPUT)$/.test(document.activeElement?.tagName || '');
-      if (!ocupada) { estado.recargando = true; location.reload(); return; }
+      if (!appOcupada()) { estado.recargando = true; location.reload(); return; }
       $('#nueva').hidden = false;
       $('#nueva-btn').onclick = () => location.reload();
     });

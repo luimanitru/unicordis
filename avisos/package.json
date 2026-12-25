@@ -2,5 +2,5 @@
   "name": "unicordis-avisos",
   "private": true,
   "type": "module",
-  "dependencies": { "firebase-admin": "^13.0.0" }
+  "dependencies": { "firebase-admin": "13.10.0" }
 }

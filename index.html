@@ -65,6 +65,15 @@
   <div class="fx" id="fx" aria-hidden="true"></div>
 
   <audio id="audio" preload="none"></audio>
+  <script>
+    /* Navegadores muy viejos: en vez de quedarse en «Cargando…», se explica qué hacer.
+       Se decide por lo que el navegador sabe hacer, no por el tiempo, así que una conexión lenta no lo activa. */
+    if (!Array.prototype.at) Object.defineProperty(Array.prototype, 'at', { configurable: true, writable: true, value: function (n) { n = Math.trunc(n) || 0; if (n < 0) n += this.length; return this[n]; } });
+    try { new Function('var a = null; return a?.b ?? 1;'); } catch (e) {
+      window.__ucViejo = true;
+      document.getElementById('vista').innerHTML = '<div class="vacio"><p><b>Este navegador es muy antiguo para unicordis.</b></p><p>Actualiza Chrome desde la Play Store (en iPhone, actualiza el sistema) y vuelve a abrir el enlace.</p></div>';
+    }
+  </script>
   <script src="app.js"></script>
 </body>
 </html>

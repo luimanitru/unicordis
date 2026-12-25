@@ -46,9 +46,11 @@ export function explicar(r) {
 }
 
 const INVALIDOS = new Set(['messaging/registration-token-not-registered', 'messaging/invalid-registration-token', 'messaging/invalid-argument']);
+// Fallas pasajeras de la red o de Firebase: a esos celulares se les intenta una vez más en la misma tarea.
+const PASAJEROS = new Set(['messaging/unavailable', 'messaging/internal-error', 'messaging/server-unavailable', 'app/network-error', 'app/network-timeout']);
 
 // db: Firestore de firebase-admin. messaging: Messaging de firebase-admin.
-export async function enviar({ db, messaging, ahora = new Date(), tarjeta = leerTarjeta, forzarHora = null }) {
+export async function enviar({ db, messaging, ahora = new Date(), tarjeta = leerTarjeta, forzarHora = null, espera = 3000 }) {
   const { fecha, hora: h0 } = ahoraBogota(ahora);
   const hora = forzarHora ?? h0;
   if (!HORAS.includes(hora)) return { estado: 'fuera-de-hora', hora };
@@ -56,23 +58,47 @@ export async function enviar({ db, messaging, ahora = new Date(), tarjeta = leer
   const t = tarjeta(fecha) || (forzarHora != null ? { titulo: 'Aviso de prueba: ya te llegan los avisos de unicordis' } : null);
   if (!t) return { estado: 'sin-tarjeta', fecha };
   // Evita mandar dos veces el mismo aviso si GitHub repite la tarea. Las pruebas manuales no cuentan.
-  if (forzarHora == null) {
-    try { await db.doc(`envios/${fecha}-${String(hora).padStart(2, '0')}`).create({ en: new Date() }); }
+  const marca = forzarHora == null ? db.doc(`envios/${fecha}-${String(hora).padStart(2, '0')}`) : null;
+  if (marca) {
+    try { await marca.create({ en: new Date() }); }
     catch (e) { if (e.code === 6 || /already exists/i.test(e.message)) return { estado: 'ya-enviado', fecha, hora }; throw e; }
   }
-  const snap = await db.collection('avisos').where('hora', '==', hora).get();
-  const tokens = snap.docs.map((d) => d.id);
-  let enviados = 0, fallidos = 0, borrados = 0; const errores = {};
+  let enviados = 0, borrados = 0, reintentados = 0; const errores = {}; let pendientes = [];
   const base = mensaje(t, forzarHora == null ? hora : null);
-  for (let i = 0; i < tokens.length; i += 500) {
-    const lote = tokens.slice(i, i + 500);
-    const r = await messaging.sendEachForMulticast({ ...base, tokens: lote });
-    enviados += r.successCount; fallidos += r.failureCount;
-    const malos = [];
-    r.responses.forEach((x, j) => { if (x.success) return; const c = x.error?.code || 'sin-codigo'; errores[c] = (errores[c] || 0) + 1; if (INVALIDOS.has(c)) malos.push(lote[j]); });
-    for (const m of malos) { await db.doc(`avisos/${m}`).delete(); borrados++; }
+  const mandar = async (tokens, ultimo) => {
+    for (let i = 0; i < tokens.length; i += 500) {
+      const lote = tokens.slice(i, i + 500);
+      const r = await messaging.sendEachForMulticast({ ...base, tokens: lote });
+      enviados += r.successCount;
+      const malos = [];
+      r.responses.forEach((x, j) => {
+        if (x.success) return;
+        const c = x.error?.code || 'sin-codigo';
+        if (!ultimo && PASAJEROS.has(c)) { pendientes.push(lote[j]); return; }
+        errores[c] = (errores[c] || 0) + 1;
+        if (INVALIDOS.has(c)) malos.push(lote[j]);
+      });
+      for (const m of malos) { await db.doc(`avisos/${m}`).delete(); borrados++; }
+    }
+  };
+  let suscritos = 0;
+  try {
+    const snap = await db.collection('avisos').where('hora', '==', hora).get();
+    const tokens = snap.docs.map((d) => d.id); suscritos = tokens.length;
+    await mandar(tokens, false);
+    if (pendientes.length) {
+      const otra = pendientes; pendientes = []; reintentados = otra.length;
+      if (espera) await new Promise((ok) => setTimeout(ok, espera));
+      await mandar(otra, true);
+    }
+  } catch (e) {
+    // Si la tarea falló antes de que saliera algún aviso, se quita la marca para que el siguiente intento de esta
+    // hora (GitHub o el reloj de Google) envíe. Si ya salió alguno, la marca se queda: así nadie lo recibe dos veces.
+    if (marca && enviados === 0) { try { await marca.delete(); } catch { /* el siguiente intento verá la marca */ } }
+    throw e;
   }
-  return { estado: 'ok', fecha, hora, suscritos: tokens.length, enviados, fallidos, borrados, errores };
+  const fallidos = Object.values(errores).reduce((a, b) => a + b, 0);
+  return { estado: 'ok', fecha, hora, suscritos, enviados, fallidos, borrados, reintentados, errores };
 }
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
