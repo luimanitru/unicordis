@@ -69,7 +69,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '30';
+const APP_VERSION = '31';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -1345,7 +1345,7 @@ async function imagenTarjeta(d, fecha) {
     x.drawImage(logo, (W - lw) / 2, bottom - 70 - lh * 0.75, lw, lh);
   } catch { x.fillStyle = '#1C2B45'; x.font = '600 60px Poppins'; x.fillText('unicordis', W / 2, bottom - 80); }
   x.fillStyle = col.ink; x.font = '400 36px Poppins';
-  x.fillText('unicordis', W / 2, H - 90);
+  x.fillText(urlApp().replace(/^https?:\/\//, '').replace(/\/$/, ''), W / 2, H - 90);
   return new Promise((ok) => c.toBlob(ok, 'image/png'));
 }
 async function compartir(d, fecha) {
