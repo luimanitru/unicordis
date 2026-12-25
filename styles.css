@@ -643,3 +643,10 @@ html[data-ligero="1"] *, html[data-ligero="1"] *::before { animation: none !impo
 /* Pantalla de carga */
 .cargando { display: grid; place-items: center; gap: 10px; padding: 30vh 0 0; color: var(--muted); font-size: 14px; }
 .cargando img { height: 30px; opacity: .85; }
+
+/* Autoría */
+.autoria { text-align: center; margin: 18px 0 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+.autoria .au-pre { display: block; font-size: 12.5px; color: var(--muted); }
+.autoria .au-nom { display: block; font-size: 16px; color: var(--ink); margin: 2px 0; }
+.autoria .au-tit { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.nw { white-space: nowrap; }

@@ -69,7 +69,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '36';
+const APP_VERSION = '37';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -558,6 +558,9 @@ function hojaBienvenida() {
 }
 
 /* El sentido de unicordis. Desde la bienvenida, al cerrar se vuelve a ella. */
+// Autoría: nombre con © y los títulos debajo, en letra más pequeña. Va en «El sentido» y en «Acerca de».
+const AUTORIA = `<div class="autoria"><span class="au-pre">Una idea de</span><b class="au-nom">© 2026 Luis Manuel Niño Trujillo</b><span class="au-tit"><span class="nw">Doctor en Filosofía y</span> <span class="nw">Magíster en Teología de la Biblia</span></span></div>`;
+
 function hojaSentido(desdeBienvenida) {
   const h = abrirHoja(`<h2>Un solo corazón</h2>
     <p>unicordis es una app para comunidades católicas. Su sentido está en su nombre: <b>un solo corazón</b>. Los Hechos de los Apóstoles cuentan que los primeros creyentes tenían un solo corazón y una sola alma (Hch 4,32). Eso buscamos: estar en sintonía con Dios y entre nosotros, aunque cada uno esté en su casa.</p>
@@ -569,6 +572,7 @@ function hojaSentido(desdeBienvenida) {
       <li><b>Un reto con fecha:</b> caminamos juntos un tiempo de la Iglesia, paso a paso.</li>
     </ul>
     <p class="chica">Lo que escribes es tuyo: tus respuestas se guardan solo en este celular y nadie más las ve.</p>
+    ${AUTORIA}
     ${desdeBienvenida ? '<button class="btn prim ancho" id="sn-volver" type="button">Volver a la bienvenida</button>' : ''}`,
   () => { if (desdeBienvenida) hojaBienvenida(); else if (estado.tab === 'hoy') render(); });
   $('#sn-volver', h)?.addEventListener('click', () => abrirHoja.cerrar());
@@ -1032,6 +1036,7 @@ function hojaMas() {
     <h3>Acerca de unicordis</h3>
     <button class="mas-info" id="mn-sentido" type="button" style="margin:0 0 4px">Leer el sentido de unicordis</button>
     <p class="chica">unicordis es una app para comunidades católicas. Su sentido está en su nombre: ayudarnos a tener un solo corazón (Hch 4,32). Cada día todos abrimos la misma tarjeta con la Palabra, una pregunta y una acción; a la misma hora rezamos juntos por la intención del Papa, y un contador sin nombres muestra cuántos de la comunidad hicieron el paso del día. Cada comunidad puede tener su propio reto, su agenda y sus tarjetas.</p>
+    ${AUTORIA}
     <p class="chica">Las citas bíblicas de las tarjetas son de la ${esc(fuente)}. El botón de lecturas abre las lecturas del día en la página en español de la Conferencia de Obispos Católicos de Estados Unidos, que siguen el mismo calendario que Colombia en estas fechas.</p>
     <p class="chica">Tus respuestas, tu racha y lo que marcas se guardan solo en este celular. Nadie más los ve. La app le pide al navegador que no los borre por su cuenta<span id="mn-persist"></span>, pero se pierden si borras los datos del navegador o cambias de celular. Para no perderlos, guarda una copia de tu progreso y recupérala cuando la necesites.</p>
     <button class="btn ancho" id="mn-progreso2" type="button">Guardar o recuperar mi progreso</button>
