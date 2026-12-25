@@ -69,7 +69,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '33';
+const APP_VERSION = '34';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -1145,9 +1145,11 @@ async function renderHoy(v, fecha, origen = null, abrir = false) {
       <button class="btn" type="button" id="ver-pagina">Ver todo en una página</button>
       ${COLORES[d.color] ? `<button class="btn" type="button" id="color">Color ${esc(COLORES[d.color].nombre.toLowerCase())} ⓘ</button>` : ''}
     </div>
-    ${bloqueComunidad(fecha)}
-    ${bloqueDia(fecha, d, true)}
-    <button class="silencio-btn" type="button" id="silencio">⏱ Un rato de silencio con Dios</button>
+    <section class="grupo-hoy"><h2 class="gh-tit">Tu día</h2>
+      ${bloqueDia(fecha, d, true)}
+      <button class="silencio-btn" type="button" id="silencio">⏱ Un rato de silencio con Dios</button></section>
+    <section class="grupo-hoy"><h2 class="gh-tit">En comunidad</h2>
+      ${bloqueComunidad(fecha)}</section>
     ${navHtml}
     ${bloqueInstalar()}`;
     conectarComunidad(v, fecha);
@@ -1196,9 +1198,11 @@ async function renderHoy(v, fecha, origen = null, abrir = false) {
       </div>
       ${estado.config?.reportes ? '<button type="button" class="rep-tarjeta" id="rep-tarjeta">¿Ves un error en esta tarjeta? Avísanos</button>' : ''}
     </article>
-    ${bloqueComunidad(fecha)}
-    ${bloqueDia(fecha, d, false)}
-    <button class="silencio-btn" type="button" id="silencio">⏱ Un rato de silencio con Dios</button>
+    <section class="grupo-hoy"><h2 class="gh-tit">Tu día</h2>
+      ${bloqueDia(fecha, d, false)}
+      <button class="silencio-btn" type="button" id="silencio">⏱ Un rato de silencio con Dios</button></section>
+    <section class="grupo-hoy"><h2 class="gh-tit">En comunidad</h2>
+      ${bloqueComunidad(fecha)}</section>
     ${navHtml}
     ${bloqueInstalar()}`;
   conectarComunidad(v, fecha);

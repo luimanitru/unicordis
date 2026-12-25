@@ -613,3 +613,10 @@ html[data-mayores="1"] .chica, html[data-mayores="1"] .dia-item small { font-siz
 html[data-mayores="1"] .tabs button { font-size: 14px; padding: 10px 0 12px; }
 /* Celulares con poca memoria: sin animaciones ni sombras pesadas */
 html[data-ligero="1"] *, html[data-ligero="1"] *::before { animation: none !important; transition: none !important; box-shadow: none !important; filter: none !important; }
+
+/* «Hoy» agrupado: Tu día y En comunidad */
+.grupo-hoy { margin-top: 20px; }
+.gh-tit { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: 0 0 8px 2px; }
+.grupo-hoy .dia-extra { margin-top: 0; }
+.grupo-hoy .comunidad { margin-top: 0; }
+.grupo-hoy .silencio-btn { margin-top: 8px; }
