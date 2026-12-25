@@ -651,3 +651,16 @@ html[data-ligero="1"] *, html[data-ligero="1"] *::before { animation: none !impo
 .autoria .au-tit { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
 .autoria .au-c { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; }
 .nw { white-space: nowrap; }
+
+/* Tarjeta del aviso diario en «Hoy»: discreta, debajo de la tarjeta del día */
+.av-tarjeta { background: var(--card); border: 1px solid var(--line); border-left: 3px solid var(--gold); border-radius: 14px; padding: 12px 14px; margin: 14px 0 4px; font-size: 14px; }
+.av-tarjeta .av-cab { display: flex; align-items: center; gap: 8px; }
+.av-tarjeta .av-cab b { font-size: 15px; }
+.av-tarjeta .ic-l { width: 20px; height: 20px; color: var(--gold); flex: none; }
+.av-tarjeta p { margin: 6px 0 8px; color: var(--muted); font-size: 13.5px; line-height: 1.4; }
+.av-tarjeta select { width: 100%; margin-bottom: 8px; }
+.av-tarjeta .fila { display: flex; gap: 8px; flex-wrap: wrap; }
+.av-tarjeta .fila .btn { flex: 1 1 auto; min-width: 0; }
+.av-tarjeta.activa { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-left-width: 1px; }
+.av-tarjeta.activa span { flex: 1; font-weight: 600; color: var(--ink); }
+.av-link { background: none; border: 0; color: var(--red, #C8304F); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; padding: 4px; }

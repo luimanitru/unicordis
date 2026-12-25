@@ -69,7 +69,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '41';
+const APP_VERSION = '42';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -324,7 +324,7 @@ function bloqueComunidad(fecha) {
   return `<section class="comunidad" id="comunidad" data-fecha="${fecha}">
     ${esHoy && urlContador() ? `<div class="co-cuenta" id="co-cuenta" data-fecha="${fecha}" hidden></div><div class="co-rezos" id="co-rezos" data-fecha="${fecha}" hidden></div>` : ''}
     <div class="co-intencion" id="co-intencion" hidden></div>
-    ${h != null ? `<div class="co-hora${esHoy && ahoraRezamos() ? ' ahora' : ''}">${esHoy && ahoraRezamos() ? '<b>♥ Ahora estamos rezando juntos.</b>' : `A las <b>${esc(textoHora(h))}</b> rezamos todos juntos.`}${estadoAviso() === 'listo' ? ` <button type="button" class="co-avisar" id="co-avisar">Avisarme a esa hora</button>` : ''}
+    ${h != null ? `<div class="co-hora${esHoy && ahoraRezamos() ? ' ahora' : ''}">${esHoy && ahoraRezamos() ? '<b>♥ Ahora estamos rezando juntos.</b>' : `A las <b>${esc(textoHora(h))}</b> rezamos todos juntos.`}${estadoAviso() === 'listo' && !(esHoy && modoTarjetaAviso()) && !avisoDescartadoHoy() ? ` <button type="button" class="co-avisar" id="co-avisar">Avisarme a esa hora</button>` : ''}
       <button type="button" class="btn ${esHoy && ahoraRezamos() ? 'prim' : ''} ancho co-rezar" id="co-rezar">Rezar la oración de la comunidad</button></div>` : ''}
   </section>`;
 }
@@ -976,9 +976,54 @@ async function activarAviso(hora, despues) {
   } catch { toast('No se pudo activar el aviso. Revisa tu conexión e inténtalo de nuevo.'); }
   despues?.();
 }
-// Se ofrece una sola vez, después del primer «Lo hice», nunca al abrir la app.
+/* Tarjeta «Que no se te pase la tarjeta de hoy» en «Hoy». Nunca pide permiso sola: solo al tocar el botón.
+   «Ahora no» la esconde 3 días. Devuelve el modo o null si no se muestra. */
+function modoTarjetaAviso() {
+  if (!avisosDisponibles() || enOtraApp) return null;
+  const e = estadoAviso();
+  if (e === 'activo') return 'activo';
+  const luego = guardado.leer('uc_av_luego', '');
+  if (luego && diasEntre(luego, hoyISO()) < 3) return null;
+  if (e === 'listo') return 'activar';
+  if (e === 'instalar') return 'instalar';
+  if ((e === 'bloqueado' || e === 'silenciado') && esAndroid && !instalada()) return 'instalar';
+  if (e === 'bloqueado' || e === 'silenciado') return 'permitir';
+  if (e === 'no-soportado') return 'calendario';
+  return null;
+}
+const avisoDescartadoHoy = () => guardado.leer('uc_av_luego', '') === hoyISO();
+function tarjetaAviso(fecha) {
+  if (fecha !== hoyISO()) return '';
+  const m = modoTarjetaAviso(); if (!m) return '';
+  if (m === 'activo') return `<div class="av-tarjeta activa" id="av-tarjeta">${ico('campana')}<span>✓ Te aviso a las ${esc(textoHora(guardado.leer('uc_aviso_hora', 20)))}</span><button type="button" class="av-link" id="av-cambiar">Cambiar</button></div>`;
+  const texto = {
+    activar: 'Te llega un aviso al celular cada día, a la hora que elijas.',
+    instalar: esIOS ? 'En iPhone el aviso funciona con la app instalada. Te mostramos cómo.' : 'En este celular el aviso funciona mejor con la app instalada. Te mostramos cómo.',
+    permitir: 'El celular está bloqueando los avisos de unicordis. Te mostramos cómo permitirlos.',
+    calendario: 'Este navegador no envía avisos, pero puedes ponerlo en tu calendario.',
+  }[m];
+  const boton = { activar: 'Activar aviso', instalar: 'Instalar y activar', permitir: 'Ver cómo permitirlo', calendario: 'Ponerlo en el calendario' }[m];
+  return `<div class="av-tarjeta" id="av-tarjeta" role="region" aria-label="Aviso diario">
+    <div class="av-cab">${ico('campana')}<b>Que no se te pase la tarjeta de hoy</b></div>
+    <p>${texto}</p>
+    ${m === 'activar' ? selectorHora('av-hora', guardado.leer('uc_hora', horaComun() ?? 20)) : ''}
+    <div class="fila"><button type="button" class="btn prim" id="av-si">${boton}</button><button type="button" class="btn" id="av-no">Ahora no</button></div></div>`;
+}
+function conectarTarjetaAviso(v, fecha) {
+  const t = $('#av-tarjeta', v); if (!t) return;
+  const volver = () => { if (estado.tab === 'hoy' && v.isConnected) renderHoy(v, fecha); };
+  $('#av-cambiar', t)?.addEventListener('click', hojaRecordatorio);
+  $('#av-no', t)?.addEventListener('click', () => { guardado.escribir('uc_av_luego', hoyISO()); contar('aviso-tarjeta-luego'); t.remove(); });
+  $('#av-si', t)?.addEventListener('click', () => {
+    const m = modoTarjetaAviso(); contar('aviso-tarjeta-' + m);
+    if (m === 'activar') activarAviso(Number($('#av-hora', t)?.value || 20), volver);
+    else if (m === 'instalar') hojaInstalar();
+    else hojaRecordatorio();
+  });
+}
+// Se ofrece una sola vez, después del primer «Lo hice», nunca al abrir la app. No sale si ya está la tarjeta de «Hoy».
 function ofrecerAviso() {
-  if (estadoAviso() !== 'listo' || guardado.leer('uc_aviso_ofrecido', false) || $('#hoja:not([hidden])')) return;
+  if (estadoAviso() !== 'listo' || guardado.leer('uc_aviso_ofrecido', false) || $('#hoja:not([hidden])') || $('#av-tarjeta') || avisoDescartadoHoy()) return;
   guardado.escribir('uc_aviso_ofrecido', true);
   const h = abrirHoja(`<h2>¿Te aviso cada día?</h2>
     <p>Te llega un aviso al celular con la tarjeta del día, a la hora que elijas. Puedes quitarlo cuando quieras en el menú ☰.</p>
@@ -1175,6 +1220,7 @@ async function renderHoy(v, fecha, origen = null, abrir = false) {
       <button class="btn" type="button" id="ver-pagina">Ver todo en una página</button>
       ${COLORES[d.color] ? `<button class="btn" type="button" id="color">Color ${esc(COLORES[d.color].nombre.toLowerCase())} ⓘ</button>` : ''}
     </div>
+    ${origen ? '' : tarjetaAviso(fecha)}
     <section class="grupo-hoy"><h2 class="gh-tit">En comunidad</h2>
       ${bloqueComunidad(fecha)}</section>
     <section class="grupo-hoy"><h2 class="gh-tit">Tu día</h2>
@@ -1182,7 +1228,7 @@ async function renderHoy(v, fecha, origen = null, abrir = false) {
       <button class="silencio-btn" type="button" id="silencio">${ico('reloj')} Un rato de silencio con Dios</button></section>
     ${navHtml}
     ${bloqueInstalar()}`;
-    conectarComunidad(v, fecha);
+    conectarComunidad(v, fecha); conectarTarjetaAviso(v, fecha);
     const abrirAqui = () => abrirHistoria(d, fecha, () => { if (origen !== 'tour' && estado.tab === 'hoy' && v.isConnected) renderHoy(v, fecha, origen); });
     $('#empezar').onclick = abrirAqui;
     $('#ver-pagina').onclick = () => { guardado.escribir('uc_vista', 'pagina'); window.scrollTo({ top: 0 }); animar(v); renderHoy(v, fecha, origen); };
@@ -1228,6 +1274,7 @@ async function renderHoy(v, fecha, origen = null, abrir = false) {
       </div>
       ${estado.config?.reportes ? '<button type="button" class="rep-tarjeta" id="rep-tarjeta">¿Ves un error en esta tarjeta? Avísanos</button>' : ''}
     </article>
+    ${origen ? '' : tarjetaAviso(fecha)}
     <section class="grupo-hoy"><h2 class="gh-tit">En comunidad</h2>
       ${bloqueComunidad(fecha)}</section>
     <section class="grupo-hoy"><h2 class="gh-tit">Tu día</h2>
@@ -1235,7 +1282,7 @@ async function renderHoy(v, fecha, origen = null, abrir = false) {
       <button class="silencio-btn" type="button" id="silencio">${ico('reloj')} Un rato de silencio con Dios</button></section>
     ${navHtml}
     ${bloqueInstalar()}`;
-  conectarComunidad(v, fecha);
+  conectarComunidad(v, fecha); conectarTarjetaAviso(v, fecha);
   $('#ver-historia').onclick = () => { guardado.escribir('uc_vista', 'historia'); window.scrollTo({ top: 0 }); animar(v); renderHoy(v, fecha, origen, true); };
   $('#fav').onclick = (e) => {
     const on = alternarFav(fecha);
