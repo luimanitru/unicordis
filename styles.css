@@ -649,4 +649,5 @@ html[data-ligero="1"] *, html[data-ligero="1"] *::before { animation: none !impo
 .autoria .au-pre { display: block; font-size: 12.5px; color: var(--muted); }
 .autoria .au-nom { display: block; font-size: 16px; color: var(--ink); margin: 2px 0; }
 .autoria .au-tit { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.autoria .au-c { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; }
 .nw { white-space: nowrap; }

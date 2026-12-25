@@ -69,7 +69,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '37';
+const APP_VERSION = '38';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -558,8 +558,8 @@ function hojaBienvenida() {
 }
 
 /* El sentido de unicordis. Desde la bienvenida, al cerrar se vuelve a ella. */
-// Autoría: nombre con © y los títulos debajo, en letra más pequeña. Va en «El sentido» y en «Acerca de».
-const AUTORIA = `<div class="autoria"><span class="au-pre">Una idea de</span><b class="au-nom">© 2026 Luis Manuel Niño Trujillo</b><span class="au-tit"><span class="nw">Doctor en Filosofía y</span> <span class="nw">Magíster en Teología de la Biblia</span></span></div>`;
+// Autoría: rótulo, nombre, títulos en letra más pequeña y ©. Va solo en «Acerca de».
+const AUTORIA = `<div class="autoria"><span class="au-pre">Idea, desarrollo y contenidos</span><b class="au-nom">Luis Manuel Niño Trujillo</b><span class="au-tit"><span class="nw">Magíster en Teología de la Biblia</span> <span class="nw">y Doctor en Filosofía</span></span><span class="au-c">© 2026</span></div>`;
 
 function hojaSentido(desdeBienvenida) {
   const h = abrirHoja(`<h2>Un solo corazón</h2>
@@ -572,7 +572,6 @@ function hojaSentido(desdeBienvenida) {
       <li><b>Un reto con fecha:</b> caminamos juntos un tiempo de la Iglesia, paso a paso.</li>
     </ul>
     <p class="chica">Lo que escribes es tuyo: tus respuestas se guardan solo en este celular y nadie más las ve.</p>
-    ${AUTORIA}
     ${desdeBienvenida ? '<button class="btn prim ancho" id="sn-volver" type="button">Volver a la bienvenida</button>' : ''}`,
   () => { if (desdeBienvenida) hojaBienvenida(); else if (estado.tab === 'hoy') render(); });
   $('#sn-volver', h)?.addEventListener('click', () => abrirHoja.cerrar());
