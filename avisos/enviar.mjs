@@ -10,7 +10,7 @@ const URL_APP = 'https://luimanitru.github.io/unicordis/';
 // Colombia no cambia de hora: siempre UTC-5.
 export function ahoraBogota(d = new Date()) {
   const b = new Date(d.getTime() - 5 * 3600 * 1000);
-  return { fecha: b.toISOString().slice(0, 10), hora: b.getUTCHours() };
+  return { fecha: b.toISOString().slice(0, 10), hora: b.getUTCHours(), minuto: b.getUTCMinutes() };
 }
 
 export function leerTarjeta(fecha, raiz = new URL('../contenido/', import.meta.url)) {
@@ -20,9 +20,11 @@ export function leerTarjeta(fecha, raiz = new URL('../contenido/', import.meta.u
 }
 
 export const HORA_COMUN = 20;
-export function mensaje(t, hora) {
+// El aviso de la hora común sale un poco antes (desde las 7:45 p. m.), para que llegue antes de rezar juntos.
+export const ADELANTO_MIN = 15;
+export function mensaje(t, hora, antes = false) {
   let cuerpo = [t.titulo, t.cita?.ref].filter(Boolean).join(' · ') || 'Tu tarjeta de hoy te espera.';
-  if (hora === HORA_COMUN) cuerpo = 'Es la hora en que rezamos juntos. ' + cuerpo;
+  if (hora === HORA_COMUN) cuerpo = (antes ? 'A las 8:00 p. m. rezamos juntos. ' : 'Es la hora en que rezamos juntos. ') + cuerpo;
   return { data: { titulo: 'Tu tarjeta de hoy', cuerpo, url: URL_APP }, webpush: { headers: { TTL: '21600', Urgency: 'high' } } };
 }
 
@@ -53,8 +55,10 @@ const PASAJEROS = new Set(['messaging/unavailable', 'messaging/internal-error', 
 
 // db: Firestore de firebase-admin. messaging: Messaging de firebase-admin.
 export async function enviar({ db, messaging, ahora = new Date(), tarjeta = leerTarjeta, forzarHora = null, espera = 3000 }) {
-  const { fecha, hora: h0 } = ahoraBogota(ahora);
-  const hora = forzarHora ?? h0;
+  const { fecha, hora: h0, minuto } = ahoraBogota(ahora);
+  // Entre las 7:45 y las 7:59 p. m. ya se envía el de las 8, con la misma marca: el respaldo de las 8 ve que ya salió.
+  const antes = forzarHora == null && h0 === HORA_COMUN - 1 && minuto >= 60 - ADELANTO_MIN;
+  const hora = forzarHora ?? (antes ? HORA_COMUN : h0);
   if (!HORAS.includes(hora)) return { estado: 'fuera-de-hora', hora };
   // En una prueba manual sin tarjeta del día, sale un aviso de prueba para comprobar que llega.
   const t = tarjeta(fecha) || (forzarHora != null ? { titulo: 'Aviso de prueba: ya te llegan los avisos de unicordis' } : null);
@@ -66,7 +70,7 @@ export async function enviar({ db, messaging, ahora = new Date(), tarjeta = leer
     catch (e) { if (e.code === 6 || /already exists/i.test(e.message)) return { estado: 'ya-enviado', fecha, hora }; throw e; }
   }
   let enviados = 0, borrados = 0, reintentados = 0; const errores = {}; let pendientes = []; const dudosos = [];
-  const base = mensaje(t, forzarHora == null ? hora : null);
+  const base = mensaje(t, forzarHora == null ? hora : null, antes);
   const mandar = async (tokens, ultimo) => {
     for (let i = 0; i < tokens.length; i += 500) {
       const lote = tokens.slice(i, i + 500);
@@ -102,7 +106,7 @@ export async function enviar({ db, messaging, ahora = new Date(), tarjeta = leer
     throw e;
   }
   const fallidos = Object.values(errores).reduce((a, b) => a + b, 0);
-  return { estado: 'ok', fecha, hora, suscritos, enviados, fallidos, borrados, reintentados, errores };
+  return { estado: 'ok', fecha, hora, adelantado: antes, suscritos, enviados, fallidos, borrados, reintentados, errores };
 }
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {

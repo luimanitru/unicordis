@@ -70,7 +70,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '47';
+const APP_VERSION = '48';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -222,8 +222,9 @@ async function pintarCuenta(fecha, recien = false) {
   el.hidden = false;
 }
 function horaBogota() { const p = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).split(':').map(Number); return p[0] + p[1] / 60; }
-/* «hoy» si el aviso de esa hora todavía sale hoy (la hora no ha pasado en Bogotá y hay tarjeta de hoy); si no, «mañana». */
-function cuandoAviso(hora) { return horaBogota() < hora && estado.indice?.some((x) => x.fecha === hoyISO()) ? 'hoy' : 'mañana'; }
+/* «hoy» si el aviso de esa hora todavía sale hoy (la hora no ha pasado en Bogotá y hay tarjeta de hoy); si no, «mañana».
+   El de las 8 p. m. sale desde las 7:45 (avisos/enviar.mjs), así que para esa hora el límite es 7:45. */
+function cuandoAviso(hora) { return horaBogota() < (hora === 20 ? hora - 0.25 : hora) && estado.indice?.some((x) => x.fecha === hoyISO()) ? 'hoy' : 'mañana'; }
 function ahoraRezamos() { const h = horaComun(); if (h == null) return false; const a = horaBogota(); return a >= h - 1 / 6 && a < h + 0.75; }
 const AVE_MARIA = 'Dios te salve, María, llena eres de gracia, el Señor es contigo; bendita tú eres entre todas las mujeres, y bendito es el fruto de tu vientre, Jesús. Santa María, Madre de Dios, ruega por nosotros, pecadores, ahora y en la hora de nuestra muerte. Amén.';
 const GLORIA = 'Gloria al Padre, y al Hijo, y al Espíritu Santo. Como era en el principio, ahora y siempre, por los siglos de los siglos. Amén.';
