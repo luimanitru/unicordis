@@ -2,7 +2,7 @@
    App: primero la copia guardada y se actualiza por detrás. Contenido: primero la red, y la copia si no hay red. */
 const VERSION = 'uc-v41';
 const APP = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest',
-  'avisos.js', 'icons/logo.svg', 'icons/logo-oscuro.svg', 'icons/qr.svg', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
+  'avisos.js', 'icons/logo.svg', 'icons/logo-oscuro.svg', 'icons/qr.svg', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/badge-96.png',
   'fonts/poppins-latin-300-normal.woff2', 'fonts/poppins-latin-400-normal.woff2', 'fonts/poppins-latin-600-normal.woff2',
   'contenido/config.json', 'contenido/indice.json'];
 
@@ -49,7 +49,7 @@ self.addEventListener('push', (e) => {
   const cuerpo = d.cuerpo || n.body || 'Tu tarjeta de hoy te espera.';
   const url = d.url || './';
   e.waitUntil(self.registration.showNotification(titulo, {
-    body: cuerpo, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: 'tarjeta-del-dia', data: { url },
+    body: cuerpo, icon: 'icons/icon-192.png', badge: 'icons/badge-96.png', tag: 'tarjeta-del-dia', data: { url },
   }));
 });
 self.addEventListener('notificationclick', (e) => {
