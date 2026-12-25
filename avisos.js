@@ -67,18 +67,21 @@ export function crearAvisos(cfg, k, { registro, guardar, leer }) {
     return true;
   }
 
-  // Si el navegador renovó el identificador, se actualiza en silencio al abrir la app.
+  // Al abrir la app: si el navegador renovó el identificador, se actualiza; y una vez al día se vuelve
+  // a guardar la inscripción, por si el envío la borró (así la app no dice «te aviso» sin estar inscrita).
   async function revisar() {
     if (!activo() || permiso() !== 'granted') return;
     try {
       iniciar();
       const token = await k.getToken(messaging, { vapidKey: cfg.vapidKey, serviceWorkerRegistration: await registro() });
-      if (token && token !== leer('uc_aviso_token', '')) {
-        const viejo = leer('uc_aviso_token', '');
+      if (!token) return;
+      const viejo = leer('uc_aviso_token', '');
+      const hoy = new Date().toISOString().slice(0, 10);
+      if (token !== viejo) {
         try { await k.deleteDoc(k.doc(db, 'avisos', viejo)); } catch { /* */ }
-        await guardarEnNube(token, hora());
-        guardar('uc_aviso_token', token);
-      }
+      } else if (leer('uc_aviso_revisado', '') === hoy) return;
+      await guardarEnNube(token, hora());
+      guardar('uc_aviso_token', token); guardar('uc_aviso_revisado', hoy);
     } catch { /* sin conexión */ }
   }
 

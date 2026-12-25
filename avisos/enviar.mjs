@@ -62,17 +62,17 @@ export async function enviar({ db, messaging, ahora = new Date(), tarjeta = leer
   }
   const snap = await db.collection('avisos').where('hora', '==', hora).get();
   const tokens = snap.docs.map((d) => d.id);
-  let enviados = 0, fallidos = 0, borrados = 0;
+  let enviados = 0, fallidos = 0, borrados = 0; const errores = {};
   const base = mensaje(t, forzarHora == null ? hora : null);
   for (let i = 0; i < tokens.length; i += 500) {
     const lote = tokens.slice(i, i + 500);
     const r = await messaging.sendEachForMulticast({ ...base, tokens: lote });
     enviados += r.successCount; fallidos += r.failureCount;
     const malos = [];
-    r.responses.forEach((x, j) => { if (!x.success && INVALIDOS.has(x.error?.code)) malos.push(lote[j]); });
+    r.responses.forEach((x, j) => { if (x.success) return; const c = x.error?.code || 'sin-codigo'; errores[c] = (errores[c] || 0) + 1; if (INVALIDOS.has(c)) malos.push(lote[j]); });
     for (const m of malos) { await db.doc(`avisos/${m}`).delete(); borrados++; }
   }
-  return { estado: 'ok', fecha, hora, suscritos: tokens.length, enviados, fallidos, borrados };
+  return { estado: 'ok', fecha, hora, suscritos: tokens.length, enviados, fallidos, borrados, errores };
 }
 
 if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop())) {
