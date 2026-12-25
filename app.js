@@ -69,7 +69,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '35';
+const APP_VERSION = '36';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -215,7 +215,7 @@ async function pintarCuenta(fecha, recien = false) {
     velas = Array.from({ length: ver }, (_, i) => VELA(true, recien && i === ver - 1)).join('') + (total > max ? `<span class="mas-velas">+${total - max}</span>` : '');
     texto = `<b>${total} velas encendidas hoy</b> en la comunidad.${yo ? ' Una es la tuya.' : ' Enciende la tuya con «Lo hice».'}`;
   }
-  el.innerHTML = `<div class="velas">${velas}</div><p>${texto}</p>${yo ? '<button type="button" class="co-invitar" id="co-invitar">Invita a alguien a encender su vela</button>' : ''}`;
+  el.innerHTML = `<div class="velas${total < MINIMO_CUENTA ? ' una' : ''}">${velas}</div><p>${texto}</p>${yo ? '<button type="button" class="co-invitar" id="co-invitar">Invita a alguien a encender su vela</button>' : ''}`;
   $('#co-invitar', el)?.addEventListener('click', compartirApp);
   el.setAttribute('aria-label', total < MINIMO_CUENTA ? (yo ? 'Tu vela está encendida' : 'Tu vela está apagada') : `${total} velas encendidas hoy en la comunidad`);
   el.hidden = false;
@@ -264,7 +264,9 @@ function persona(x, y, alto, manto, piel = '#E8C39E', extra = '') {
 }
 function svgPesebre(k) {
   const fig = [
-    `<path d="M95 70L160 30L225 70" fill="none" stroke="#7A4E2D" stroke-width="7" stroke-linejoin="round"/><rect x="103" y="68" width="6" height="88" fill="#7A4E2D"/><rect x="211" y="68" width="6" height="88" fill="#7A4E2D"/>
+    `<defs><radialGradient id="luz-nino"><stop offset="0" stop-color="#FFE9A8" stop-opacity=".75"/><stop offset="1" stop-color="#FFE9A8" stop-opacity="0"/></radialGradient></defs>
+     <circle cx="160" cy="132" r="48" fill="url(#luz-nino)"/>
+     <path d="M95 70L160 30L225 70" fill="none" stroke="#C99A62" stroke-width="7" stroke-linejoin="round"/><rect x="103" y="68" width="6" height="88" fill="#C99A62"/><rect x="211" y="68" width="6" height="88" fill="#C99A62"/>
      <path d="M146 140L174 140L170 156L150 156Z" fill="#B07A45"/><path d="M144 140L176 140" stroke="#E0A93B" stroke-width="3"/><ellipse cx="160" cy="137" rx="10" ry="5" fill="#FFF6E0"/><circle cx="153" cy="134" r="4" fill="#E8C39E"/><circle cx="153" cy="134" r="7" fill="none" stroke="#E0A93B" stroke-width="1.5"/>`,
     persona(136, 156, 40, '#3D6FB6', '#E8C39E', '<circle cx="136" cy="123" r="9" fill="#3D6FB6"/>'),
     persona(186, 156, 46, '#8A5A2B'),
@@ -294,8 +296,10 @@ function bloqueDia(fecha, d, conPregunta) {
   const partes = [];
   if (esHoy && angelusOn() && horaAngelus()) partes.push(`<button type="button" class="dia-item angelus" id="co-angelus"><span class="di-ico">${ico('campana')}</span><span><b>Es mediodía: rezamos el Ángelus</b><small>Un minuto con María. Tócalo para rezarlo.</small></span></button>`);
   if (conPregunta && d?.pregunta) partes.push(`<div class="dia-item"><span class="di-ico">${ico('pensar')}</span><span><b>Para llevar hoy contigo</b><small>${esc(d.pregunta)}</small></span></div>`);
-  if (k >= 0 && fecha <= finReto()) partes.push(`<button type="button" class="dia-item" id="co-pesebre"><span class="di-ico">${ico('estrella')}</span><span><b>Nuestro pesebre: hoy ${k === FIGURAS.length - 1 ? 'llegan' : 'llega'} ${esc(FIGURAS[k])}</b><small>${k < FIGURAS.length - 1 ? 'Cada día llega una figura nueva. Míralo en «Reto».' : 'Ya está completo. Míralo en «Reto».'}</small></span></button>`);
-  if (vil) partes.push(`<a class="dia-item" href="https://www.youtube.com/results?search_query=${encodeURIComponent('villancico ' + vil)}" target="_blank" rel="noopener"><span class="di-ico">${ico('musica')}</span><span><b>Villancico del día: ${esc(vil)}</b><small>Escúchalo en YouTube.</small></span></a>`);
+  const fila = [];
+  if (k >= 0 && fecha <= finReto()) fila.push(`<button type="button" class="dia-mini" id="co-pesebre" aria-label="Nuestro pesebre: hoy ${k === FIGURAS.length - 1 ? 'llegan' : 'llega'} ${esc(FIGURAS[k])}. Míralo en Reto."><span class="di-ico">${ico('estrella')}</span><span><b>Pesebre</b><small>Hoy ${k === FIGURAS.length - 1 ? 'llegan' : 'llega'} ${esc(FIGURAS[k])}</small></span></button>`);
+  if (vil) fila.push(`<a class="dia-mini" href="https://www.youtube.com/results?search_query=${encodeURIComponent('villancico ' + vil)}" target="_blank" rel="noopener" aria-label="Villancico del día: ${esc(vil)}. Se abre en YouTube."><span class="di-ico">${ico('musica')}</span><span><b>Villancico</b><small>${esc(vil)}</small></span></a>`);
+  if (fila.length) partes.push(`<div class="dia-fila">${fila.join('')}</div>`);
   return partes.length ? `<section class="dia-extra">${partes.join('')}</section>` : '';
 }
 const ANGELUS = [
@@ -1164,11 +1168,11 @@ async function renderHoy(v, fecha, origen = null, abrir = false) {
       <button class="btn" type="button" id="ver-pagina">Ver todo en una página</button>
       ${COLORES[d.color] ? `<button class="btn" type="button" id="color">Color ${esc(COLORES[d.color].nombre.toLowerCase())} ⓘ</button>` : ''}
     </div>
+    <section class="grupo-hoy"><h2 class="gh-tit">En comunidad</h2>
+      ${bloqueComunidad(fecha)}</section>
     <section class="grupo-hoy"><h2 class="gh-tit">Tu día</h2>
       ${bloqueDia(fecha, d, true)}
       <button class="silencio-btn" type="button" id="silencio">${ico('reloj')} Un rato de silencio con Dios</button></section>
-    <section class="grupo-hoy"><h2 class="gh-tit">En comunidad</h2>
-      ${bloqueComunidad(fecha)}</section>
     ${navHtml}
     ${bloqueInstalar()}`;
     conectarComunidad(v, fecha);
@@ -1217,11 +1221,11 @@ async function renderHoy(v, fecha, origen = null, abrir = false) {
       </div>
       ${estado.config?.reportes ? '<button type="button" class="rep-tarjeta" id="rep-tarjeta">¿Ves un error en esta tarjeta? Avísanos</button>' : ''}
     </article>
+    <section class="grupo-hoy"><h2 class="gh-tit">En comunidad</h2>
+      ${bloqueComunidad(fecha)}</section>
     <section class="grupo-hoy"><h2 class="gh-tit">Tu día</h2>
       ${bloqueDia(fecha, d, false)}
       <button class="silencio-btn" type="button" id="silencio">${ico('reloj')} Un rato de silencio con Dios</button></section>
-    <section class="grupo-hoy"><h2 class="gh-tit">En comunidad</h2>
-      ${bloqueComunidad(fecha)}</section>
     ${navHtml}
     ${bloqueInstalar()}`;
   conectarComunidad(v, fecha);
