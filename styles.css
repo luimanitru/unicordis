@@ -317,6 +317,9 @@ p.sub { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
 .bienvenida { text-align: center; }
 .bienvenida .logo-g { height: 40px; margin: 8px auto 6px; display: block; }
 .bienvenida .pasos-como { margin-top: 14px; }
+.mas-info { background: none; border: 0; padding: 4px 6px; margin: 0 auto 4px; display: block; color: var(--acento); font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.sentido { padding-left: 20px; margin: 6px 0 12px; text-align: left; }
+.sentido li { margin-bottom: 8px; }
 .bienvenida label { display: block; text-align: left; font-size: 14px; font-weight: 600; margin: 6px 0 4px; }
 
 /* ---------- celebración ---------- */
