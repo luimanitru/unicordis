@@ -172,14 +172,12 @@ async function sumarCuenta(fecha) {
     if (r.ok) { ya[fecha] = true; guardado.escribir('uc_contado', ya); pintarCuenta(fecha); }
   } catch { /* sin conexión: se intenta la próxima vez que marque */ }
 }
-function textoCuenta(n) {
-  if (n === 0) return 'Todavía nadie de la comunidad ha hecho el paso de hoy. ¿Empiezas tú?';
-  return `${n} ${n === 1 ? 'persona de la comunidad ya hizo' : 'personas de la comunidad ya hicieron'} el paso de hoy`;
-}
+const MINIMO_CUENTA = 3; // con menos personas el contador no se muestra
+function textoCuenta(n) { return `${n} personas de la comunidad ya hicieron el paso de hoy`; }
 async function pintarCuenta(fecha) {
   const el = document.getElementById('co-cuenta'); if (!el || el.dataset.fecha !== fecha) return;
   const n = await leerCuenta(fecha);
-  if (n == null) { el.hidden = true; return; }
+  if (n == null || n < MINIMO_CUENTA) { el.hidden = true; return; }
   el.textContent = '♥ ' + textoCuenta(n); el.hidden = false;
 }
 function bloqueComunidad(fecha) {
