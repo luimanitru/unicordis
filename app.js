@@ -69,7 +69,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '34';
+const APP_VERSION = '35';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -191,7 +191,7 @@ async function pintarRezos(fecha) {
   const el = document.getElementById('co-rezos'); if (!el || el.dataset.fecha !== fecha) return;
   const n = await leerRezos(fecha);
   if (!n) { el.hidden = true; return; }
-  el.innerHTML = n === 1 ? '🙏 Hoy alguien de la comunidad rezó por todos, también por ti.' : `🙏 Hoy ${n} personas de la comunidad rezaron por todos, también por ti.`;
+  el.innerHTML = ico('manos') + (n === 1 ? ' Hoy alguien de la comunidad rezó por todos, también por ti.' : ` Hoy ${n} personas de la comunidad rezaron por todos, también por ti.`);
   el.hidden = false;
 }
 const MINIMO_CUENTA = 3; // con menos personas el contador no se muestra
@@ -292,10 +292,10 @@ function bloqueDia(fecha, d, conPregunta) {
   const k = figurasHasta(fecha);
   const vil = VILLANCICOS[fecha];
   const partes = [];
-  if (esHoy && angelusOn() && horaAngelus()) partes.push(`<button type="button" class="dia-item angelus" id="co-angelus"><span class="di-ico" aria-hidden="true">🔔</span><span><b>Es mediodía: rezamos el Ángelus</b><small>Un minuto con María. Tócalo para rezarlo.</small></span></button>`);
-  if (conPregunta && d?.pregunta) partes.push(`<div class="dia-item"><span class="di-ico" aria-hidden="true">💭</span><span><b>Para llevar hoy contigo</b><small>${esc(d.pregunta)}</small></span></div>`);
-  if (k >= 0 && fecha <= finReto()) partes.push(`<button type="button" class="dia-item" id="co-pesebre"><span class="di-ico" aria-hidden="true">⭐</span><span><b>Nuestro pesebre: hoy ${k === FIGURAS.length - 1 ? 'llegan' : 'llega'} ${esc(FIGURAS[k])}</b><small>${k < FIGURAS.length - 1 ? 'Cada día llega una figura nueva. Míralo en «Reto».' : 'Ya está completo. Míralo en «Reto».'}</small></span></button>`);
-  if (vil) partes.push(`<a class="dia-item" href="https://www.youtube.com/results?search_query=${encodeURIComponent('villancico ' + vil)}" target="_blank" rel="noopener"><span class="di-ico" aria-hidden="true">🎵</span><span><b>Villancico del día: ${esc(vil)}</b><small>Escúchalo en YouTube.</small></span></a>`);
+  if (esHoy && angelusOn() && horaAngelus()) partes.push(`<button type="button" class="dia-item angelus" id="co-angelus"><span class="di-ico">${ico('campana')}</span><span><b>Es mediodía: rezamos el Ángelus</b><small>Un minuto con María. Tócalo para rezarlo.</small></span></button>`);
+  if (conPregunta && d?.pregunta) partes.push(`<div class="dia-item"><span class="di-ico">${ico('pensar')}</span><span><b>Para llevar hoy contigo</b><small>${esc(d.pregunta)}</small></span></div>`);
+  if (k >= 0 && fecha <= finReto()) partes.push(`<button type="button" class="dia-item" id="co-pesebre"><span class="di-ico">${ico('estrella')}</span><span><b>Nuestro pesebre: hoy ${k === FIGURAS.length - 1 ? 'llegan' : 'llega'} ${esc(FIGURAS[k])}</b><small>${k < FIGURAS.length - 1 ? 'Cada día llega una figura nueva. Míralo en «Reto».' : 'Ya está completo. Míralo en «Reto».'}</small></span></button>`);
+  if (vil) partes.push(`<a class="dia-item" href="https://www.youtube.com/results?search_query=${encodeURIComponent('villancico ' + vil)}" target="_blank" rel="noopener"><span class="di-ico">${ico('musica')}</span><span><b>Villancico del día: ${esc(vil)}</b><small>Escúchalo en YouTube.</small></span></a>`);
   return partes.length ? `<section class="dia-extra">${partes.join('')}</section>` : '';
 }
 const ANGELUS = [
@@ -398,6 +398,18 @@ async function render(extra = {}) {
   if (estado.tab === 'agenda') return renderAgenda(v);
   if (estado.tab === 'archivo') return renderArchivo(v);
 }
+
+/* Íconos de línea, todos con el mismo trazo. */
+const ICONOS = {
+  campana: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  pensar: '<path d="M4 12a8 7 0 1 1 3.5 5.8L4 19l1-3.4A6.8 6.8 0 0 1 4 12z"/><path d="M9 11h.01M12 11h.01M15 11h.01"/>',
+  estrella: '<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>',
+  musica: '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
+  reloj: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9.5 3h5"/>',
+  voz: '<path d="M4 10v4h4l5 4V6L8 10z"/><path d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11"/>',
+  manos: '<path d="M12 21c-3-2-6-5-6-9l2-6 2 1-1 5M12 21c3-2 6-5 6-9l-2-6-2 1 1 5M12 21V9"/>',
+};
+const ico = (n, cls = 'ic-l') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONOS[n]}</svg>`;
 
 /* Opciones de vista: contraste alto, colores para daltonismo, modo para mayores, ligero en celulares sencillos. */
 function aplicarVista() {
@@ -604,7 +616,7 @@ const PASOS_TOUR = [
   { sel: '#silencio', t: 'Un rato de silencio', x: 'Un temporizador para orar unos minutos sin distracciones.' },
   { sel: '#racha', t: 'Tu racha', x: 'Cuenta los días seguidos que entras. Al llegar a 3, 7 y 14 días hay sorpresa.' },
   { sel: '.mi-camino', t: 'Tu camino de Navidad', x: 'Una parada por cada día del reto. Las doradas ya las hiciste; toca cualquiera para abrir su tarjeta.', antes: 'reto' },
-  { sel: '#mas', t: 'Menú', x: 'Aquí activas el aviso diario en el celular, guardas una copia de tu progreso, cambias la letra o el tema e invitas a otros con el código QR.' },
+  { sel: '#mas', t: 'Menú', x: 'Tiene dos partes. En «Ajustes» cambias la letra, los colores, los sonidos y la hora del aviso diario. En «Ayuda» instalas la app, guardas tu progreso e invitas a otros con el código QR.' },
 ];
 async function iniciarRecorrido() {
   const v = $('#vista');
@@ -656,7 +668,7 @@ async function iniciarRecorrido() {
     const paso = PASOS_TOUR[i]; const el = document.querySelector(paso.sel);
     if (!el.closest('.top, .tabs')) el.scrollIntoView({ block: 'center' });
     $('.tour-n', globo).textContent = `${i + 1} de ${PASOS_TOUR.length}`;
-    $('h3', globo).textContent = paso.t; $('p', globo).textContent = (paso.sel === '.tabs' && estado.hayAgenda === false ? 'Abajo te mueves entre Hoy, Reto y Archivo.' : paso.x) + (paso.sel === '#mas' && estado.config?.reportes ? ' Ahí también puedes avisarnos de un error o darnos una sugerencia.' : '');
+    $('h3', globo).textContent = paso.t; $('p', globo).textContent = (paso.sel === '.tabs' && estado.hayAgenda === false ? 'Abajo te mueves entre Hoy, Reto y Archivo.' : paso.x) + (paso.sel === '#mas' && estado.config?.reportes ? ' En «Ayuda» también puedes avisarnos de un error o darnos una sugerencia.' : '');
     $('.tour-atras', globo).hidden = i === 0;
     $('.tour-sig', globo).textContent = i === PASOS_TOUR.length - 1 ? '¡Listo!' : 'Siguiente';
     globo.style.visibility = 'hidden';
@@ -980,7 +992,9 @@ function hojaMas() {
   const tema = guardado.leer('uc_tema', 'auto');
   const zoom = guardado.leer('uc_letra', 1);
   const fuente = estado.config?.biblia || 'Biblia de Jerusalén';
-  const h = abrirHoja(`<h2>Más</h2>
+  const h = abrirHoja(`<h2>Menú</h2>
+    <div class="seg mn-tabs" role="tablist"><button type="button" role="tab" data-mt="aj" class="on">Ajustes</button><button type="button" role="tab" data-mt="ay">Ayuda</button></div>
+    <div id="mn-aj">
     <h3>Tu nombre</h3>
     <input type="text" id="mn-nombre" maxlength="30" placeholder="Para saludarte en la tarjeta del día" value="${esc(nombre())}">
     <h3>Tamaño de la letra</h3>
@@ -996,6 +1010,7 @@ function hojaMas() {
     <p class="chica" style="margin-top:0">Una campana al empezar y terminar el silencio y al tocar «Lo hice».</p>
     <div class="seg" id="mn-sonido">${[[true, 'Sí'], [false, 'No']].map(([k, t]) => `<button type="button" data-s="${k}" class="${sonidoOn() === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     ${bloqueRecordatorio()}
+    </div><div id="mn-ay" hidden>
     ${estado.config?.reportes ? `<h3>¿Algo falla o tienes una idea?</h3>
     <p class="chica">Cuéntanos con confianza: así la app mejora para todos. No hace falta tu nombre.</p>
     <div class="fila"><button class="btn" id="mn-error" type="button">Reportar un error</button><button class="btn" id="mn-idea" type="button">Dar una sugerencia</button></div>` : ''}
@@ -1018,8 +1033,12 @@ function hojaMas() {
     <button class="btn ancho" id="mn-progreso2" type="button">Guardar o recuperar mi progreso</button>
     ${avisosDisponibles() ? '<p class="chica">Si activas el aviso diario, en Firebase (de Google) se guardan solo el identificador de avisos de este celular y la hora que elegiste, para poder enviarte el aviso. Si lo desactivas, se borran.</p>' : ''}
     ${estado.config?.contador ? '<p class="chica">Para saber cuánto se usa la app, se cuentan de forma anónima las visitas y las tarjetas abiertas, sin cookies ni datos personales.</p>' : ''}
-    ${estado.config?.grupo ? `<p class="chica">Tu comunidad en unicordis: <b>${esc(estado.config.grupo)}</b></p>` : ''}`, () => { if (estado.sinRender) { estado.sinRender = false; return; } if (estado.tab === 'hoy') render(); });
+    ${estado.config?.grupo ? `<p class="chica">Tu comunidad en unicordis: <b>${esc(estado.config.grupo)}</b></p>` : ''}</div>`, () => { if (estado.sinRender) { estado.sinRender = false; return; } if (estado.tab === 'hoy') render(); });
   $('#mn-nombre', h).oninput = (e) => guardado.escribir('uc_nombre', e.target.value.trim());
+  h.querySelectorAll('[data-mt]').forEach((b) => { b.onclick = () => {
+    h.querySelectorAll('[data-mt]').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
+    $('#mn-aj', h).hidden = b.dataset.mt !== 'aj'; $('#mn-ay', h).hidden = b.dataset.mt !== 'ay'; h.scrollTop = 0;
+  }; });
   h.querySelectorAll('[data-op]').forEach((cb) => { cb.onchange = () => {
     guardado.escribir(cb.dataset.op, cb.checked);
     if (cb.dataset.op === 'uc_mayores') {
@@ -1147,7 +1166,7 @@ async function renderHoy(v, fecha, origen = null, abrir = false) {
     </div>
     <section class="grupo-hoy"><h2 class="gh-tit">Tu día</h2>
       ${bloqueDia(fecha, d, true)}
-      <button class="silencio-btn" type="button" id="silencio">⏱ Un rato de silencio con Dios</button></section>
+      <button class="silencio-btn" type="button" id="silencio">${ico('reloj')} Un rato de silencio con Dios</button></section>
     <section class="grupo-hoy"><h2 class="gh-tit">En comunidad</h2>
       ${bloqueComunidad(fecha)}</section>
     ${navHtml}
@@ -1200,7 +1219,7 @@ async function renderHoy(v, fecha, origen = null, abrir = false) {
     </article>
     <section class="grupo-hoy"><h2 class="gh-tit">Tu día</h2>
       ${bloqueDia(fecha, d, false)}
-      <button class="silencio-btn" type="button" id="silencio">⏱ Un rato de silencio con Dios</button></section>
+      <button class="silencio-btn" type="button" id="silencio">${ico('reloj')} Un rato de silencio con Dios</button></section>
     <section class="grupo-hoy"><h2 class="gh-tit">En comunidad</h2>
       ${bloqueComunidad(fecha)}</section>
     ${navHtml}
@@ -1425,7 +1444,7 @@ function vozEspanol() {
 }
 function bloqueVoz(d) {
   if (d.audio || !VOZ_OK) return '';
-  return `<div class="voz-caja"><button class="voz-btn" type="button" id="voz" aria-label="Escuchar la tarjeta"><span class="ico">🔊</span><span><b>Escuchar la tarjeta</b><small>Con la voz de tu celular</small></span></button>${controlesVoz()}</div>`;
+  return `<div class="voz-caja"><button class="voz-btn" type="button" id="voz" aria-label="Escuchar la tarjeta"><span class="ico">${ico('voz')}</span><span><b>Escuchar la tarjeta</b><small>Con la voz de tu celular</small></span></button>${controlesVoz()}</div>`;
 }
 const VELOCIDADES = [[0.8, 'Lenta'], [0.95, 'Normal'], [1.15, 'Rápida']];
 const lector = { frases: [], i: 0, activo: false, pausado: false, boton: null };

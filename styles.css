@@ -577,7 +577,8 @@ body.con-historia { overflow: hidden; }
 div.dia-item { cursor: default; }
 .dia-item b { display: block; font-size: 14px; }
 .dia-item small { display: block; font-size: 14px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
-.di-ico { font-size: 20px; line-height: 1.2; }
+.di-ico { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--soft); color: var(--wine); display: grid; place-items: center; }
+.di-ico .ic-l { width: 20px; height: 20px; }
 .dia-item.angelus { border: 2px solid var(--gold); background: var(--soft); }
 .angelus-texto p { margin: 0 0 6px; line-height: 1.5; }
 .co-rezos { font-size: 14px; text-align: center; color: var(--ink); }
@@ -620,3 +621,9 @@ html[data-ligero="1"] *, html[data-ligero="1"] *::before { animation: none !impo
 .grupo-hoy .dia-extra { margin-top: 0; }
 .grupo-hoy .comunidad { margin-top: 0; }
 .grupo-hoy .silencio-btn { margin-top: 8px; }
+
+.ic-l { width: 18px; height: 18px; vertical-align: -4px; }
+.silencio-btn .ic-l { margin-right: 4px; }
+.voz-btn .ico .ic-l { width: 22px; height: 22px; }
+.co-rezos .ic-l { color: var(--wine); }
+.mn-tabs { margin: 4px 0 8px; position: sticky; top: 0; z-index: 2; background: var(--card); }
