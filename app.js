@@ -69,7 +69,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '39';
+const APP_VERSION = '40';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -231,7 +231,7 @@ async function hojaOracion() {
   let reloj = null;
   const h = abrirHoja(`<div class="oracion">
     <h2>Rezamos juntos</h2>
-    <p class="chica">${ahoraRezamos() ? 'Ahora mismo' : 'Cada día a las ' + esc(textoHora(horaComun() ?? 20))}, cada uno desde su casa, la comunidad reza con un solo corazón. Son unos 5 minutos.</p>
+    <p class="chica">${ahoraRezamos() ? 'Ahora mismo' : 'Cada día a las ' + esc(textoHora(horaComun() ?? 20))}, cada uno desde donde esté, la comunidad reza con un solo corazón. Son unos 5 minutos.</p>
     <ol class="or-pasos">
       <li><b>Ponte en presencia de Dios.</b> Haz la señal de la cruz y respira despacio.</li>
       ${it ? `<li><b>Por la intención del Papa: ${esc(it.titulo)}.</b> ${esc(it.texto)}</li>` : ''}
