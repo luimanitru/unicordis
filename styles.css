@@ -664,3 +664,4 @@ html[data-ligero="1"] *, html[data-ligero="1"] *::before { animation: none !impo
 .av-tarjeta.activa { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-left-width: 1px; }
 .av-tarjeta.activa span { flex: 1; font-weight: 600; color: var(--ink); }
 .av-link { background: none; border: 0; color: var(--red, #C8304F); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; padding: 4px; }
+.av-tarjeta .av-btn { border: 1.5px solid var(--gold); color: var(--ink); font-weight: 600; }

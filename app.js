@@ -69,7 +69,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '42';
+const APP_VERSION = '43';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -1007,7 +1007,7 @@ function tarjetaAviso(fecha) {
     <div class="av-cab">${ico('campana')}<b>Que no se te pase la tarjeta de hoy</b></div>
     <p>${texto}</p>
     ${m === 'activar' ? selectorHora('av-hora', guardado.leer('uc_hora', horaComun() ?? 20)) : ''}
-    <div class="fila"><button type="button" class="btn prim" id="av-si">${boton}</button><button type="button" class="btn" id="av-no">Ahora no</button></div></div>`;
+    <div class="fila"><button type="button" class="btn av-btn" id="av-si">${boton}</button><button type="button" class="btn" id="av-no">Ahora no</button></div></div>`;
 }
 function conectarTarjetaAviso(v, fecha) {
   const t = $('#av-tarjeta', v); if (!t) return;
