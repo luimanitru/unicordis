@@ -69,7 +69,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '23';
+const APP_VERSION = '24';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -608,7 +608,7 @@ function bloqueRecordatorio() {
   const hora = guardado.leer('uc_hora', horaComun() ?? 20);
   const conAviso = avisosDisponibles();
   return `<h3>Recordatorio diario</h3>
-    ${horaComun() != null ? `<p class="chica">La comunidad reza junta a las <b>${esc(textoHora(horaComun()))}</b>. Te sugerimos esa hora.</p>` : ''}
+    ${horaComun() != null ? `<p class="chica">La comunidad reza junta a las <b>${esc(textoHora(horaComun()))}</b>, y te sugerimos esa hora.</p>` : ''}
     <p class="chica">${conAviso ? 'Elige la hora y toca «Avisarme en el celular». El navegador te preguntará si permites notificaciones: toca «Permitir». Desde ahí te llega un aviso cada día a esa hora.' : 'Pon un aviso en tu calendario para leer la tarjeta cada día.'}</p>
     ${selectorHora('rc-hora', hora)}
     ${conAviso ? '<div id="rc-aviso" class="rc-aviso"></div><p class="chica" style="margin-top:12px">O ponlo en tu calendario:</p>' : ''}
