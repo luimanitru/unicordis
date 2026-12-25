@@ -262,7 +262,14 @@ p.sub { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
 .aviso { background: var(--card); border: 1px dashed var(--line); border-radius: 14px; padding: 12px 14px; font-size: 14px; margin-top: 16px; }
 .aviso b { display: block; margin-bottom: 2px; }
 .instalar { margin-top: 16px; }
-#instalar-caja { margin: 0 0 14px; border-style: solid; border-color: var(--gold); }
+#instalar-caja { margin: 0 0 14px; border: 2px solid var(--gold); background: var(--soft); box-shadow: var(--sombra); }
+.in-cab { display: flex; align-items: center; gap: 10px; font-size: 16px; }
+.in-cab b { margin: 0; }
+.in-ico { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--gold); color: var(--navy); display: grid; place-items: center; }
+.in-por { margin: 8px 0 6px; padding-left: 20px; }
+.in-por li { margin-bottom: 3px; }
+.in-como { margin: 6px 0 0; font-size: 14px; }
+.in-como b { display: inline; }
 
 /* ---------- barra de pestañas ---------- */
 .tabs {

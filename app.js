@@ -69,7 +69,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '27';
+const APP_VERSION = '28';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -1478,9 +1478,15 @@ function cajaInstalar() {
     : estado.instalar
       ? 'Es un momento: toca el botón y luego «Instalar».'
       : 'En Chrome toca los tres puntos ⋮ de arriba a la derecha y luego «Agregar a la pantalla principal» o «Instalar app».';
-  return `<div class="aviso instalar" id="instalar-caja"><b>Lo mejor es instalar unicordis</b>
-    Así la abres con un toque desde su ícono, como cualquier app, sin buscar el enlace. También te llegan mejor los avisos diarios y tu avance queda más protegido.
-    <p class="chica" style="margin:8px 0 0">${como}</p>
+  return `<div class="aviso instalar" id="instalar-caja" role="region" aria-label="Instalar unicordis">
+    <div class="in-cab"><span class="in-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7"/><path d="M9 11l3 3 3-3"/><path d="M10.5 18.5h3"/></svg></span>
+    <b>Instala unicordis: es lo mejor</b></div>
+    <ul class="in-por">
+      <li>La abres con un toque desde su ícono, sin buscar el enlace.</li>
+      <li>Te llegan mejor los avisos diarios.</li>
+      <li>Tu avance queda más protegido.</li>
+    </ul>
+    <p class="in-como"><b>Cómo:</b> ${como}</p>
     <div class="fila" style="margin-top:10px">${!esIOS && estado.instalar ? '<button class="btn prim" id="instalar" type="button">Instalar unicordis</button>' : ''}<button class="btn" id="instalar-luego" type="button">Ahora no</button></div></div>`;
 }
 function bloqueInstalar() { return ''; }
@@ -1538,10 +1544,14 @@ async function iniciar() {
   if ('serviceWorker' in navigator) {
     const habia = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!habia) return;
+      if (!habia || estado.recargando) return;
+      const ocupada = !$('#hoja').hidden || estado.historia || document.querySelector('.tour') || /^(TEXTAREA|INPUT)$/.test(document.activeElement?.tagName || '');
+      if (!ocupada) { estado.recargando = true; location.reload(); return; }
       $('#nueva').hidden = false;
       $('#nueva-btn').onclick = () => location.reload();
     });
+    // Al volver a la app (por ejemplo, una pestaña que quedó abierta), busca si hay una versión nueva.
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) navigator.serviceWorker.getRegistration().then((r) => r?.update()).catch(() => {}); });
     navigator.serviceWorker.register('sw.js').then(() => {
       // Guarda para leer sin conexión las tarjetas de los últimos días y de los próximos ya publicados.
       const hoy = hoyISO();
