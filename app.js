@@ -69,7 +69,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '29';
+const APP_VERSION = '30';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -180,17 +180,45 @@ async function pintarCuenta(fecha) {
   if (n == null || n < MINIMO_CUENTA) { el.hidden = true; return; }
   el.textContent = '♥ ' + textoCuenta(n); el.hidden = false;
 }
+function horaBogota() { const p = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).split(':').map(Number); return p[0] + p[1] / 60; }
+function ahoraRezamos() { const h = horaComun(); if (h == null) return false; const a = horaBogota(); return a >= h - 1 / 6 && a < h + 0.75; }
+const PADRE_NUESTRO = 'Padre nuestro, que estás en el cielo, santificado sea tu Nombre; venga a nosotros tu reino; hágase tu voluntad en la tierra como en el cielo. Danos hoy nuestro pan de cada día; perdona nuestras ofensas, como también nosotros perdonamos a los que nos ofenden; no nos dejes caer en la tentación, y líbranos del mal. Amén.';
+async function hojaOracion() {
+  callar();
+  const it = await intencionDe(hoyISO());
+  let reloj = null;
+  const h = abrirHoja(`<div class="oracion">
+    <h2>Rezamos juntos</h2>
+    <p class="chica">${ahoraRezamos() ? 'Ahora mismo' : 'Cada día a las ' + esc(textoHora(horaComun() ?? 20))}, cada uno desde su casa, la comunidad reza con un solo corazón. Son unos 3 minutos.</p>
+    <ol class="or-pasos">
+      <li><b>Ponte en presencia de Dios.</b> Haz la señal de la cruz y respira despacio.</li>
+      ${it ? `<li><b>Por la intención del Papa: ${esc(it.titulo)}.</b> ${esc(it.texto)}</li>` : ''}
+      <li><b>Rezamos el Padre nuestro.</b><span class="or-texto">${esc(PADRE_NUESTRO)}</span></li>
+      <li><b>Encomienda en silencio a alguien de la comunidad.</b> Piensa en una persona y pon su nombre en las manos de Dios.</li>
+    </ol>
+    <button class="btn ancho" id="or-silencio" type="button">Un minuto de silencio</button>
+    <button class="btn prim ancho" id="or-fin" type="button">Amén</button>
+  </div>`, () => clearInterval(reloj));
+  sonar('campana');
+  $('#or-silencio', h).onclick = (e) => {
+    const b = e.currentTarget; if (reloj) return; let s = 60; b.disabled = true; sonar('campana');
+    reloj = setInterval(() => { s--; b.textContent = `Silencio… ${s} s`; if (s <= 0) { clearInterval(reloj); reloj = null; b.textContent = 'Un minuto de silencio'; b.disabled = false; sonar('campana', 2); } }, 1000);
+  };
+  $('#or-fin', h).onclick = () => { contar('oracion-8'); abrirHoja.cerrar(); celebrar(null); toast('Amén. Gracias por rezar con la comunidad.'); };
+}
 function bloqueComunidad(fecha) {
   const h = horaComun(); const esHoy = fecha === hoyISO();
   return `<section class="comunidad" id="comunidad" data-fecha="${fecha}">
     ${esHoy && urlContador() ? `<div class="co-cuenta" id="co-cuenta" data-fecha="${fecha}" hidden></div>` : ''}
     <div class="co-intencion" id="co-intencion" hidden></div>
-    ${h != null ? `<div class="co-hora">A las <b>${esc(textoHora(h))}</b> rezamos todos juntos.${estadoAviso() === 'listo' ? ` <button type="button" class="co-avisar" id="co-avisar">Avisarme a esa hora</button>` : ''}</div>` : ''}
+    ${h != null ? `<div class="co-hora${esHoy && ahoraRezamos() ? ' ahora' : ''}">${esHoy && ahoraRezamos() ? '<b>♥ Ahora estamos rezando juntos.</b>' : `A las <b>${esc(textoHora(h))}</b> rezamos todos juntos.`}${estadoAviso() === 'listo' ? ` <button type="button" class="co-avisar" id="co-avisar">Avisarme a esa hora</button>` : ''}
+      <button type="button" class="btn ${esHoy && ahoraRezamos() ? 'prim' : ''} ancho co-rezar" id="co-rezar">Rezar la oración de la comunidad</button></div>` : ''}
   </section>`;
 }
 async function conectarComunidad(v, fecha) {
   const sec = $('#comunidad', v); if (!sec) return;
   $('#co-avisar', v)?.addEventListener('click', () => activarAviso(horaComun(), () => { if (estado.tab === 'hoy' && v.isConnected) renderHoy(v, fecha); }));
+  $('#co-rezar', v)?.addEventListener('click', hojaOracion);
   pintarCuenta(fecha);
   const it = await intencionDe(fecha); const el = $('#co-intencion', v);
   if (it && el) {
@@ -260,8 +288,30 @@ async function render(extra = {}) {
   if (estado.tab === 'archivo') return renderArchivo(v);
 }
 
+/* Sonidos suaves, hechos en el celular (sin archivos ni música con derechos). Se apagan en el menú. */
+let ctxAudio = null;
+const sonidoOn = () => guardado.leer('uc_sonido', true) !== false;
+function tono(c, f, t0, vol, dur) {
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = 'sine'; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(c.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+}
+function sonar(tipo, veces = 1) {
+  if (!sonidoOn()) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    ctxAudio = ctxAudio || new AC(); const c = ctxAudio; c.resume?.();
+    const t = c.currentTime + 0.03;
+    if (tipo === 'campana') {
+      for (let i = 0; i < veces; i++) [[523, 0.16], [784, 0.07], [1046, 0.05], [1568, 0.02]].forEach(([f, v]) => tono(c, f, t + i * 1.8, v, 3.4));
+    } else { tono(c, 659, t, 0.09, 0.6); tono(c, 988, t + 0.12, 0.08, 0.9); if (veces > 1) tono(c, 1319, t + 0.26, 0.07, 1.2); }
+  } catch { /* sin sonido */ }
+}
+
 /* Corazones que salen desde un botón para celebrar. */
 function celebrar(el, mucho = false) {
+  sonar('hecho', mucho ? 2 : 1);
   const fx = $('#fx'); if (!fx) return;
   const r = el ? el.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0 };
   const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
@@ -493,14 +543,14 @@ function hojaSilencio() {
   $('#si-go', h).onclick = async (e) => {
     const btn = e.currentTarget;
     if (reloj) { clearInterval(reloj); reloj = null; btn.textContent = 'Empezar'; total = 0; pinta(mins * 60000); return; }
-    total = mins * 60000; fin = Date.now() + total; btn.textContent = 'Terminar antes';
+    total = mins * 60000; fin = Date.now() + total; btn.textContent = 'Terminar antes'; sonar('campana');
     try { candado = await navigator.wakeLock?.request('screen'); } catch { /* no disponible */ }
     reloj = setInterval(() => {
       const ms = fin - Date.now(); pinta(ms);
       if (ms <= 0) {
         clearInterval(reloj); reloj = null; btn.textContent = 'Otra vez'; total = 0;
         if (navigator.vibrate) { try { navigator.vibrate([200, 120, 200]); } catch { /* nada */ } }
-        $('#si-t', h).textContent = '♥';
+        $('#si-t', h).textContent = '♥'; sonar('campana', 3);
         toast('Gracias por este rato con Dios');
       }
     }, 250);
@@ -776,6 +826,9 @@ function hojaMas() {
     <div class="seg" id="mn-letra">${LETRAS.map(([t, z]) => `<button type="button" data-z="${z}" class="${z === zoom ? 'on' : ''}">${t}</button>`).join('')}</div>
     <h3>Apariencia</h3>
     <div class="seg" id="mn-tema">${[['auto', 'Automática'], ['claro', 'Clara'], ['oscuro', 'Oscura']].map(([k, t]) => `<button type="button" data-t="${k}" class="${k === tema ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <h3>Sonidos suaves</h3>
+    <p class="chica" style="margin-top:0">Una campana al empezar y terminar el silencio y al tocar «Lo hice».</p>
+    <div class="seg" id="mn-sonido">${[[true, 'Sí'], [false, 'No']].map(([k, t]) => `<button type="button" data-s="${k}" class="${sonidoOn() === k ? 'on' : ''}">${t}</button>`).join('')}</div>
     ${bloqueRecordatorio()}
     ${estado.config?.reportes ? `<h3>¿Algo falla o tienes una idea?</h3>
     <p class="chica">Cuéntanos con confianza: así la app mejora para todos. No hace falta tu nombre.</p>
@@ -801,6 +854,11 @@ function hojaMas() {
     ${estado.config?.contador ? '<p class="chica">Para saber cuánto se usa la app, se cuentan de forma anónima las visitas y las tarjetas abiertas, sin cookies ni datos personales.</p>' : ''}
     ${estado.config?.grupo ? `<p class="chica">Tu comunidad en unicordis: <b>${esc(estado.config.grupo)}</b></p>` : ''}`, () => { if (estado.sinRender) { estado.sinRender = false; return; } if (estado.tab === 'hoy') render(); });
   $('#mn-nombre', h).oninput = (e) => guardado.escribir('uc_nombre', e.target.value.trim());
+  h.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => {
+    guardado.escribir('uc_sonido', b.dataset.s === 'true');
+    h.querySelectorAll('[data-s]').forEach((x) => x.classList.toggle('on', x === b));
+    if (b.dataset.s === 'true') sonar('campana');
+  }; });
   h.querySelectorAll('[data-z]').forEach((b) => { b.onclick = () => {
     const z = Number(b.dataset.z); guardado.escribir('uc_letra', z);
     document.documentElement.style.setProperty('--zoom', z);
@@ -1282,7 +1340,7 @@ async function imagenTarjeta(d, fecha) {
     x.drawImage(logo, (W - lw) / 2, bottom - 70 - lh * 0.75, lw, lh);
   } catch { x.fillStyle = '#1C2B45'; x.font = '600 60px Poppins'; x.fillText('unicordis', W / 2, bottom - 80); }
   x.fillStyle = col.ink; x.font = '400 36px Poppins';
-  x.fillText('unicordis', W / 2, H - 90);
+  x.fillText(urlApp().replace(/^https?:\/\//, '').replace(/\/$/, ''), W / 2, H - 90);
   return new Promise((ok) => c.toBlob(ok, 'image/png'));
 }
 async function compartir(d, fecha) {
