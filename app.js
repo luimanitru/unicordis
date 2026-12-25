@@ -69,7 +69,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '26';
+const APP_VERSION = '27';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -828,12 +828,12 @@ function avisoOtraApp() {
 }
 function cabeceraSaludo() {
   const n = nombre(); const a = avanceReto();
-  return `${avisoOtraApp()}<div class="saludo"><div class="hola">${saludo()}${n ? `, <b>${esc(n)}</b>` : ''}</div>
+  return `${avisoOtraApp()}${cajaInstalar()}<div class="saludo"><div class="hola">${saludo()}${n ? `, <b>${esc(n)}</b>` : ''}</div>
     ${a ? `<button class="pill" type="button" data-ir-reto>Reto ${a.n}/${a.total} <span class="mini"><i style="width:${100 * a.n / a.total}%"></i></span></button>` : ''}</div>`;
 }
 function renderEspera(v, fecha, primera) {
   const r = estado.reto;
-  v.innerHTML = `${nombre() ? `<div class="saludo"><div class="hola">${saludo()}, <b>${esc(nombre())}</b></div></div>` : ''}<div class="espera">
+  v.innerHTML = `${avisoOtraApp()}${cajaInstalar()}${nombre() ? `<div class="saludo"><div class="hola">${saludo()}, <b>${esc(nombre())}</b></div></div>` : ''}<div class="espera">
       ${SVG_CORAZON}
       <div class="falta">${diasEntre(fecha, primera) === 1 ? 'Empieza mañana' : 'Falta poco'}${nombreInicio(r) ? ', en ' + esc(nombreInicio(r)) : ''}</div>
       <h1>${esc(r?.titulo || 'El reto empieza pronto')}</h1>
@@ -1467,21 +1467,36 @@ function renderArchivo(v) {
 /* ---------- instalar ---------- */
 const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 const instalada = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-function bloqueInstalar() {
-  if (instalada()) return '';
-  if (esIOS) return `<div class="aviso instalar"><b>Tenerla en tu iPhone</b>
-    En Safari toca Compartir, luego «Agregar a pantalla de inicio» y después «Agregar».</div>`;
-  if (estado.instalar) return '<button class="btn prim instalar" id="instalar" style="width:100%">Instalar unicordis en este celular</button>';
-  return '';
+/* Instalar la app: arriba en «Hoy», mientras no esté instalada (solo en celular). «Ahora no» la oculta 3 días. */
+const esAndroid = /Android/i.test(navigator.userAgent);
+function cajaInstalar() {
+  if (instalada() || enOtraApp || !(esIOS || esAndroid)) return '';
+  const luego = guardado.leer('uc_instalar_luego', '');
+  if (luego && diasEntre(luego, hoyISO()) < 3) return '';
+  const como = esIOS
+    ? 'En Safari toca Compartir (el cuadro con la flecha hacia arriba), luego «Agregar a pantalla de inicio» y «Agregar». En iPhone, los avisos diarios solo funcionan así. Si ya empezaste aquí, guarda tu avance en el menú ☰ «Tu progreso» y recupéralo en la app instalada.'
+    : estado.instalar
+      ? 'Es un momento: toca el botón y luego «Instalar».'
+      : 'En Chrome toca los tres puntos ⋮ de arriba a la derecha y luego «Agregar a la pantalla principal» o «Instalar app».';
+  return `<div class="aviso instalar" id="instalar-caja"><b>Lo mejor es instalar unicordis</b>
+    Así la abres con un toque desde su ícono, como cualquier app, sin buscar el enlace. También te llegan mejor los avisos diarios y tu avance queda más protegido.
+    <p class="chica" style="margin:8px 0 0">${como}</p>
+    <div class="fila" style="margin-top:10px">${!esIOS && estado.instalar ? '<button class="btn prim" id="instalar" type="button">Instalar unicordis</button>' : ''}<button class="btn" id="instalar-luego" type="button">Ahora no</button></div></div>`;
 }
+function bloqueInstalar() { return ''; }
 function conectarInstalar(v) {
-  const b = $('#instalar', v); if (!b) return;
-  b.onclick = async () => { estado.instalar.prompt(); await estado.instalar.userChoice; estado.instalar = null; b.remove(); };
+  $('#instalar', v)?.addEventListener('click', async () => {
+    const ev = estado.instalar; if (!ev) return;
+    ev.prompt(); const r = await ev.userChoice; estado.instalar = null;
+    if (r?.outcome === 'accepted') { $('#instalar-caja')?.remove(); contar('app-instalada'); } else { const c = $('#instalar-caja'); if (c) { c.outerHTML = cajaInstalar(); conectarInstalar(document); } }
+  });
+  $('#instalar-luego', v)?.addEventListener('click', () => { guardado.escribir('uc_instalar_luego', hoyISO()); $('#instalar-caja')?.remove(); });
 }
 window.addEventListener('beforeinstallprompt', (e) => {
   e.preventDefault(); estado.instalar = e;
-  if (estado.tab === 'hoy' && !$('#instalar')) { const v = $('#vista'); v.insertAdjacentHTML('beforeend', bloqueInstalar()); conectarInstalar(v); }
+  const c = $('#instalar-caja'); if (c) { c.outerHTML = cajaInstalar(); conectarInstalar(document); }
 });
+window.addEventListener('appinstalled', () => { $('#instalar-caja')?.remove(); });
 
 /* ---------- arranque ---------- */
 async function iniciar() {
