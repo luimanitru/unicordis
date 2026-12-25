@@ -69,7 +69,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '31';
+const APP_VERSION = '32';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -137,6 +137,7 @@ function marcarHecho(fecha, si) {
   const p = pasoDe(fecha);
   if (si && !estaHecho(fecha)) contar('lo-hice');
   if (si) sumarCuenta(fecha);
+  setTimeout(() => pintarCuenta(fecha, si), 0);
   if (p) { const h = retoHechos(); h[p.n] = si; guardado.escribir('uc_reto_' + estado.reto.id, h); }
   else { const h = guardado.leer('uc_hechos', {}); h[fecha] = si; guardado.escribir('uc_hechos', h); }
   if (si) setTimeout(ofrecerAviso, 2200);
@@ -169,16 +170,33 @@ async function sumarCuenta(fecha) {
   try {
     const r = await fetch(`${u.base}:commit?key=${u.key}`, { method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ writes: [{ transform: { document: u.doc + fecha, fieldTransforms: [{ fieldPath: 'n', increment: { integerValue: '1' } }] } }] }) });
-    if (r.ok) { ya[fecha] = true; guardado.escribir('uc_contado', ya); pintarCuenta(fecha); }
+    if (r.ok) { ya[fecha] = true; guardado.escribir('uc_contado', ya); pintarCuenta(fecha, true); }
   } catch { /* sin conexión: se intenta la próxima vez que marque */ }
 }
 const MINIMO_CUENTA = 3; // con menos personas el contador no se muestra
 function textoCuenta(n) { return `${n} personas de la comunidad ya hicieron el paso de hoy`; }
-async function pintarCuenta(fecha) {
+/* La vela de la comunidad: cada «Lo hice» de hoy enciende una vela. Sin nombres.
+   Con menos de 3 personas solo se ve tu vela, para que nadie sepa quién hizo el paso. */
+const VELA = (on, nueva) => `<svg class="vela${on ? ' on' : ''}${nueva ? ' nueva' : ''}" viewBox="0 0 20 40" aria-hidden="true">
+  <path class="llama" d="M10 3c3 4 4.5 6.5 4.5 9a4.5 4.5 0 0 1-9 0C5.5 9.5 7 7 10 3z"/>
+  <path class="mecha" d="M10 15.5v3"/><rect class="cuerpo" x="5" y="18.5" width="10" height="19" rx="2"/></svg>`;
+async function pintarCuenta(fecha, recien = false) {
   const el = document.getElementById('co-cuenta'); if (!el || el.dataset.fecha !== fecha) return;
+  const yo = estaHecho(fecha);
   const n = await leerCuenta(fecha);
-  if (n == null || n < MINIMO_CUENTA) { el.hidden = true; return; }
-  el.textContent = '♥ ' + textoCuenta(n); el.hidden = false;
+  const total = Math.max(n || 0, yo ? 1 : 0);
+  let velas, texto;
+  if (total < MINIMO_CUENTA) {
+    velas = VELA(yo, yo && recien);
+    texto = yo ? 'Tu vela está encendida hoy. Cuando más personas de la comunidad hagan el paso, verás sus velas aquí.' : 'Enciende tu vela: haz el paso de hoy y toca «Lo hice».';
+  } else {
+    const max = 21, ver = Math.min(total, max);
+    velas = Array.from({ length: ver }, (_, i) => VELA(true, recien && i === ver - 1)).join('') + (total > max ? `<span class="mas-velas">+${total - max}</span>` : '');
+    texto = `<b>${total} velas encendidas hoy</b> en la comunidad.${yo ? ' Una es la tuya.' : ' Enciende la tuya con «Lo hice».'}`;
+  }
+  el.innerHTML = `<div class="velas">${velas}</div><p>${texto}</p>`;
+  el.setAttribute('aria-label', total < MINIMO_CUENTA ? (yo ? 'Tu vela está encendida' : 'Tu vela está apagada') : `${total} velas encendidas hoy en la comunidad`);
+  el.hidden = false;
 }
 function horaBogota() { const p = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date()).split(':').map(Number); return p[0] + p[1] / 60; }
 function ahoraRezamos() { const h = horaComun(); if (h == null) return false; const a = horaBogota(); return a >= h - 1 / 6 && a < h + 0.75; }
@@ -450,7 +468,7 @@ const PASOS_TOUR = [
   { sel: '#hz-hecho', t: 'Lo hice', x: 'Cuando cumplas la acción del día, toca este botón. Así sumas un paso del reto.', antes: 'h4' },
   { sel: '#hz-lect', t: 'Lecturas de la misa', x: 'Este botón abre las lecturas completas del día.', antes: 'h4' },
   { sel: '#ver-pagina', t: 'Toda la tarjeta en una página', x: 'Si prefieres leer de corrido, ábrela aquí. También puedes compartirla como imagen o guardarla.' },
-  { sel: '#comunidad', t: 'En comunidad', x: 'Aquí ves cuántos de la comunidad ya hicieron el paso de hoy, la intención del Papa para este mes y la hora en que rezamos todos juntos.' },
+  { sel: '#comunidad', t: 'En comunidad', x: 'Aquí está la vela de la comunidad: cada «Lo hice» de hoy enciende una. También ves la intención del Papa para este mes y la hora en que rezamos todos juntos.' },
   { sel: '#silencio', t: 'Un rato de silencio', x: 'Un temporizador para orar unos minutos sin distracciones.' },
   { sel: '#racha', t: 'Tu racha', x: 'Cuenta los días seguidos que entras. Al llegar a 3, 7 y 14 días hay sorpresa.' },
   { sel: '.mi-camino', t: 'Tu camino de Navidad', x: 'Una parada por cada día del reto. Las doradas ya las hiciste; toca cualquiera para abrir su tarjeta.', antes: 'reto' },
