@@ -69,7 +69,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '24';
+const APP_VERSION = '25';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -823,9 +823,14 @@ function hojaMas() {
 }
 
 /* ---------- HOY: tarjeta del día ---------- */
+/* Navegador dentro de otra app (WhatsApp, Instagram, Facebook): ahí no hay avisos y el avance puede perderse. */
+const enOtraApp = /Android/i.test(navigator.userAgent) && /; wv\)|FBAN|FBAV|Instagram|WhatsApp/i.test(navigator.userAgent);
+function avisoOtraApp() {
+  return enOtraApp ? '<p class="otra-app">Estás viendo unicordis dentro de otra app. Para que se guarde tu avance y te lleguen los avisos, ábrela en Chrome: toca los tres puntos ⋮ de arriba y luego «Abrir en Chrome» o «Abrir en el navegador».</p>' : '';
+}
 function cabeceraSaludo() {
   const n = nombre(); const a = avanceReto();
-  return `<div class="saludo"><div class="hola">${saludo()}${n ? `, <b>${esc(n)}</b>` : ''}</div>
+  return `${avisoOtraApp()}<div class="saludo"><div class="hola">${saludo()}${n ? `, <b>${esc(n)}</b>` : ''}</div>
     ${a ? `<button class="pill" type="button" data-ir-reto>Reto ${a.n}/${a.total} <span class="mini"><i style="width:${100 * a.n / a.total}%"></i></span></button>` : ''}</div>`;
 }
 function renderEspera(v, fecha, primera) {
