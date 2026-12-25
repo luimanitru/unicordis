@@ -70,7 +70,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '46';
+const APP_VERSION = '47';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -1108,7 +1108,7 @@ function hojaMas() {
   const zoom = guardado.leer('uc_letra', 1);
   const fuente = estado.config?.biblia || 'Biblia de Jerusalén';
   const h = abrirHoja(`<h2>Menú</h2>
-    <div class="seg mn-tabs" role="tablist"><button type="button" role="tab" data-mt="aj" class="on">Ajustes</button><button type="button" role="tab" data-mt="ay">Ayuda</button></div>
+    <div class="mn-tabs-caja"><div class="seg mn-tabs" role="tablist"><button type="button" role="tab" data-mt="aj" class="on">Ajustes</button><button type="button" role="tab" data-mt="ay">Ayuda</button></div></div>
     <div id="mn-aj">
     <h3>Tu nombre</h3>
     <input type="text" id="mn-nombre" maxlength="30" placeholder="Para saludarte en la tarjeta del día" value="${esc(nombre())}">

@@ -23,7 +23,7 @@ export const HORA_COMUN = 20;
 export function mensaje(t, hora) {
   let cuerpo = [t.titulo, t.cita?.ref].filter(Boolean).join(' · ') || 'Tu tarjeta de hoy te espera.';
   if (hora === HORA_COMUN) cuerpo = 'Es la hora en que rezamos juntos. ' + cuerpo;
-  return { data: { titulo: 'Tu tarjeta de hoy', cuerpo, url: URL_APP }, webpush: { headers: { TTL: '21600', Urgency: 'normal' } } };
+  return { data: { titulo: 'Tu tarjeta de hoy', cuerpo, url: URL_APP }, webpush: { headers: { TTL: '21600', Urgency: 'high' } } };
 }
 
 // Acepta «20», «20:00», «20 h», «8 pm» o «8:00 p. m.». Devuelve la hora (0-23), null si está vacía o 'mala'.

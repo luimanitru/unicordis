@@ -626,7 +626,9 @@ html[data-ligero="1"] *, html[data-ligero="1"] *::before { animation: none !impo
 .silencio-btn .ic-l { margin-right: 4px; }
 .voz-btn .ico .ic-l { width: 22px; height: 22px; }
 .co-rezos .ic-l { color: var(--wine); }
-.mn-tabs { margin: 4px 0 8px; position: sticky; top: 0; z-index: 2; background: var(--card); }
+/* Pestañas fijas del menú: la caja tapa todo el ancho y el borde de arriba, para que el texto no asome al bajar. */
+.mn-tabs-caja { position: sticky; top: -10px; z-index: 2; background: var(--card); margin: 0 -20px 4px; padding: 14px 20px 8px; }
+.mn-tabs { margin: 0; background: var(--card); }
 
 /* Vela sola más visible */
 .velas.una { min-height: 64px; }
