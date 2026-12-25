@@ -1,8 +1,10 @@
 name: Aviso diario de unicordis
 on:
   schedule:
-    # Horas de la app en Colombia (UTC-5): 6, 7, 12, 18, 20 y 21 h. GitHub puede demorar unos minutos.
-    - cron: '2 11,12,17,23,1,2 * * *'
+    # Horas de la app en Colombia (UTC-5): 6, 7, 12, 18, 20 y 21 h.
+    # GitHub a veces se salta una tarea programada, así que cada hora se intenta cuatro veces.
+    # Solo la primera que llega envía: las demás ven que ese aviso ya salió y no mandan nada.
+    - cron: '7,22,37,52 11,12,17,23,1,2 * * *'
   workflow_dispatch:
     inputs:
       hora:
