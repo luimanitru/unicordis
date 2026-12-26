@@ -982,7 +982,7 @@ function pintarAviso(h) {
     listo: '<button class="btn prim ancho" id="rc-on" type="button">Avisarme en el celular</button>',
   }[e] || '';
   // Solo si el último aviso llegó tarde: la explicación del ahorro de batería, sin asustar a quien no le pasa.
-  if (e === 'activo') ultimoAviso().then((u) => { const m = retrasoAviso(u), t = $('#rc-tarde', c); if (m && t) t.innerHTML = `<p class="chica aviso-tarde">Tu último aviso llegó ${m} minutos tarde. Algunos celulares (como Honor, Huawei o Xiaomi) frenan el navegador para ahorrar batería y entregan el aviso cuando lo abres. Para que llegue a tiempo, busca «batería» en los Ajustes del celular y deja a ${esc(navegadorCorto())} sin restricciones en segundo plano.</p>`; });
+  if (e === 'activo') ultimoAviso().then((u) => { const m = retrasoAviso(u), t = $('#rc-tarde', c); if (m && t) t.innerHTML = `<p class="chica aviso-tarde">Tu último aviso llegó ${m} minutos tarde. Algunos celulares (como Honor, Huawei o Xiaomi) demoran los avisos para ahorrar batería. Para que llegue a tiempo, busca «batería» en los Ajustes del celular y deja a ${esc(navegadorCorto())} sin restricciones en segundo plano.</p>`; });
   if (avisosDisponibles()) {
     c.insertAdjacentHTML('beforeend', '<details class="diag"><summary>Diagnóstico del aviso</summary><pre id="rc-diag">…</pre><p class="chica">Si el aviso no funciona, toma una captura de esto y mándasela a Luis.</p></details>');
     diagnosticoAviso().then((t) => { const d = $('#rc-diag', c); if (d) d.textContent = t; });

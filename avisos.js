@@ -9,7 +9,8 @@ const HORA_COMUN = 20;
 
 /* ¿Faltaron los dos últimos avisos que debían llegar? Así se sabe si la inscripción puede estar muerta.
    ahora y desde en milisegundos; ultimo: cuándo llegó el último aviso (ms) o 0; hayTarjeta(fecha) dice si ese día hubo envío.
-   Un aviso «debía llegar» si el envío de ese día empezó después de inscribirse y ya pasaron 40 minutos desde la hora. */
+   Un aviso «debía llegar» si el envío de ese día empezó después de inscribirse y ya pasaron 3 horas desde la hora:
+   así una simple demora (el aviso espera hasta 6 horas) no cuenta como falta. */
 export function faltaronAvisos({ ahora, desde, hora, ultimo = 0, hayTarjeta = () => true, cuantos = 2 }) {
   if (!desde || !HORAS_AVISO.includes(hora)) return false;
   const inicio = hora === HORA_COMUN ? -15 : 0; // el de las 8 p. m. sale desde las 7:45
@@ -17,7 +18,7 @@ export function faltaronAvisos({ ahora, desde, hora, ultimo = 0, hayTarjeta = ()
   for (let d = 0; d < 8 && faltan < cuantos; d++) {
     const dia = new Date(ahora - 5 * 3600e3 - d * 864e5).toISOString().slice(0, 10);
     const hBog = Date.parse(dia + 'T00:00:00Z') + 5 * 3600e3 + hora * 3600e3; // la hora elegida en Bogotá, en ms
-    if (hBog + 40 * 60e3 > ahora) continue;              // todavía no tocaba
+    if (hBog + 3 * 3600e3 > ahora) continue;             // todavía puede llegar con demora
     if (hBog + inicio * 60e3 < desde) break;             // antes de inscribirse: no cuenta
     if (!hayTarjeta(dia)) continue;
     if (ultimo >= hBog + inicio * 60e3) return false;    // llegó este o uno más nuevo
