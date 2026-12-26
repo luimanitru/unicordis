@@ -25,7 +25,7 @@ export const ADELANTO_MIN = 15;
 export function mensaje(t, hora, antes = false) {
   let cuerpo = [t.titulo, t.cita?.ref].filter(Boolean).join(' · ') || 'Tu tarjeta de hoy te espera.';
   if (hora === HORA_COMUN) cuerpo = (antes ? 'A las 8:00 p. m. rezamos juntos. ' : 'Es la hora en que rezamos juntos. ') + cuerpo;
-  return { data: { titulo: 'Tu tarjeta de hoy', cuerpo, url: URL_APP }, webpush: { headers: { TTL: '21600', Urgency: 'high' } } };
+  return { data: { titulo: 'Tu tarjeta de hoy', cuerpo, url: URL_APP, enviado: new Date().toISOString() }, webpush: { headers: { TTL: '21600', Urgency: 'high' } } };
 }
 
 // Acepta «20», «20:00», «20 h», «8 pm» o «8:00 p. m.». Devuelve la hora (0-23), null si está vacía o 'mala'.

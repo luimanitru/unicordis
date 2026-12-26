@@ -530,6 +530,7 @@ body.con-historia { overflow: hidden; }
 .hz-rep { margin-top: 14px; }
 .rc-aviso { margin-top: 10px; }
 .aviso-ok { margin: 0 0 6px; font-weight: 600; color: var(--ink); }
+.aviso-tarde { background: var(--bg); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 4px 0 10px; }
 .pasos-aviso { margin: 6px 0 10px; padding-left: 20px; }
 .pasos-aviso li { margin-bottom: 4px; }
 .diag { margin-top: 12px; font-size: 13px; color: var(--muted); }

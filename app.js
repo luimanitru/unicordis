@@ -70,7 +70,7 @@ function registrarVisita() {
   return true;
 }
 /* Reportes de errores e ideas: abre el formulario de Google de config.json ("reportes", enlace prellenado). */
-const APP_VERSION = '48';
+const APP_VERSION = '49';
 const TIPOS_REPORTE = ['Algo no funciona', 'Hay un error en una tarjeta', 'Tengo una idea o recomendación'];
 function enlaceReporte(tipo, extra = '') {
   const base = estado.config?.reportes; if (!base) return '';
@@ -931,10 +931,18 @@ function avisos() {
     return m.crearAvisos(estado.config.avisos, k, {
       registro: () => navigator.serviceWorker.ready,
       guardar: (a, b) => guardado.escribir(a, b), leer: (a, b) => guardado.leer(a, b),
+      ultimoAviso, hayTarjeta: (f) => !!estado.indice?.some((x) => x.fecha === f), enLinea: () => navigator.onLine !== false,
     });
   })().catch((e) => { promesaAvisos = null; throw e; });
   return promesaAvisos;
 }
+/* Cuándo llegó el último aviso: lo anota el service worker al recibirlo. null si no ha llegado ninguno. */
+async function ultimoAviso() {
+  try { const r = await (await caches.open('uc-estado')).match('./estado/ultimo-aviso.json'); return r ? await r.json() : null; } catch { return null; }
+}
+const fechaHoraBogota = (ms) => new Intl.DateTimeFormat('es-CO', { timeZone: TZ, day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(ms);
+// Minutos de retraso del último aviso, si llegó más de 10 minutos después de enviado.
+const retrasoAviso = (u) => (u?.enviado && u.recibido - u.enviado > 10 * 60e3 ? Math.round((u.recibido - u.enviado) / 60e3) : 0);
 function estadoAviso() {
   if (!avisosDisponibles()) return 'apagado';
   if (esIOS && !instalada()) return 'instalar';
@@ -970,9 +978,11 @@ function pintarAviso(h) {
         <p class="chica">Si no funciona, prueba con otro navegador (por ejemplo Edge): abre unicordis allí y activa el aviso.</p>
         <p class="chica">También puedes usar el recordatorio de calendario de abajo.</p>
         <button class="btn ancho" id="rc-on" type="button">Intentar de nuevo</button>`,
-    activo: `<p class="aviso-ok">✓ Te aviso cada día a las ${esc(textoHora(hora))}</p><button class="btn ancho" id="rc-off" type="button">Dejar de recibir el aviso</button>`,
+    activo: `<p class="aviso-ok">✓ Te aviso cada día a las ${esc(textoHora(hora))}</p><div id="rc-tarde"></div><button class="btn ancho" id="rc-off" type="button">Dejar de recibir el aviso</button>`,
     listo: '<button class="btn prim ancho" id="rc-on" type="button">Avisarme en el celular</button>',
   }[e] || '';
+  // Solo si el último aviso llegó tarde: la explicación del ahorro de batería, sin asustar a quien no le pasa.
+  if (e === 'activo') ultimoAviso().then((u) => { const m = retrasoAviso(u), t = $('#rc-tarde', c); if (m && t) t.innerHTML = `<p class="chica aviso-tarde">Tu último aviso llegó ${m} minutos tarde. Algunos celulares (como Honor, Huawei o Xiaomi) frenan el navegador para ahorrar batería y entregan el aviso cuando lo abres. Para que llegue a tiempo, busca «batería» en los Ajustes del celular y deja a ${esc(navegadorCorto())} sin restricciones en segundo plano.</p>`; });
   if (avisosDisponibles()) {
     c.insertAdjacentHTML('beforeend', '<details class="diag"><summary>Diagnóstico del aviso</summary><pre id="rc-diag">…</pre><p class="chica">Si el aviso no funciona, toma una captura de esto y mándasela a Luis.</p></details>');
     diagnosticoAviso().then((t) => { const d = $('#rc-diag', c); if (d) d.textContent = t; });
@@ -1000,6 +1010,10 @@ function vigilarPermisoAviso() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) completarAvisoPendiente(); });
   try { navigator.permissions?.query({ name: 'notifications' }).then((st) => { st.onchange = () => { if (st.state === 'granted') completarAvisoPendiente(); }; }).catch(() => {}); } catch { /* sin API */ }
 }
+function navegadorCorto() {
+  const ua = navigator.userAgent;
+  return /EdgA\//.test(ua) ? 'Edge' : /SamsungBrowser/.test(ua) ? 'Samsung Internet' : /Firefox\//.test(ua) ? 'Firefox' : /OPR\//.test(ua) ? 'Opera' : 'Chrome';
+}
 async function diagnosticoAviso() {
   const ua = navigator.userAgent;
   const nav = (ua.match(/(SamsungBrowser|EdgA|OPR|Firefox|CriOS|Chrome|Version)\/[\d.]+/) || ['?'])[0].replace('Version', 'Safari');
@@ -1008,13 +1022,15 @@ async function diagnosticoAviso() {
   let sw = 'no';
   try { sw = navigator.serviceWorker?.controller ? 'activo' : ((await navigator.serviceWorker?.getRegistration?.()) ? 'registrado' : 'no'); } catch { sw = 'error'; }
   const sis = (ua.match(/Android [\d.]+|iPhone OS [\d_]+|Windows NT [\d.]+|Mac OS X [\d_]+/) || ['?'])[0];
+  const u = await ultimoAviso();
   return [
     'Permiso: ' + (typeof Notification === 'undefined' ? 'no existe' : Notification.permission) + ' (' + permisoApi + ')',
     'Abierta como: ' + (instalada() ? 'app instalada' : 'pestaña del navegador'),
     'Navegador: ' + nav + ' · ' + sis,
     'Avisos push: ' + ('PushManager' in window ? 'sí' : 'no') + ' · Service worker: ' + sw,
     'Pregunta callada por Chrome: ' + (guardado.leer('uc_aviso_silenciado', null) != null ? 'sí (' + guardado.leer('uc_aviso_silenciado', 0) + ' ms)' : 'no'),
-    'Aviso activo: ' + (avisoActivo() ? 'sí, ' + textoHora(guardado.leer('uc_aviso_hora', 20)) : 'no'),
+    'Aviso activo: ' + (avisoActivo() ? 'sí, ' + textoHora(guardado.leer('uc_aviso_hora', 20)) + ' · inscripción …' + String(guardado.leer('uc_aviso_token', '')).slice(-6) : 'no'),
+    'Último aviso recibido: ' + (u ? fechaHoraBogota(u.recibido) + (u.enviado ? ' (salió ' + fechaHoraBogota(u.enviado) + ')' : '') : 'ninguno en este celular'),
     'Versión de la app: ' + APP_VERSION,
   ].join('\n');
 }
@@ -1963,7 +1979,8 @@ async function iniciar() {
   setInterval(revisarCambioDia, 60000);
   render();
   revisarAgenda();
-  if (avisosDisponibles() && avisoActivo() && pushPosible()) avisos().then((a) => a.revisar()).catch(() => {});
+  // Se revisa 20 s después de abrir: si el celular tenía avisos retenidos, llegan primero y no se renueva por error.
+  if (avisosDisponibles() && avisoActivo() && pushPosible()) setTimeout(() => avisos().then((a) => a.revisar()).catch(() => {}), 20000);
   vigilarPermisoAviso();
   contar('/', false);
   if (instalada()) contar('abre-instalada');
